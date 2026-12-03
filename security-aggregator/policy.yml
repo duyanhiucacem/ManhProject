@@ -1,0 +1,14 @@
+# Chinh sach quality gate. Pipeline FAIL neu vi pham bat ky dieu kien nao.
+max_findings:
+  critical: 0
+  high: 0
+  medium: null        # null = khong gioi han
+block_categories:
+  - secret            # secret bi lo luon bi chan, du muc do nao
+max_risk_score: null  # vd: 50 de gioi han tong diem rui ro
+# Fail-closed: neu thieu bao cao hop le cua tool nao trong danh sach -> khong cho qua
+require_tools:
+  - gitleaks
+  - semgrep
+  - trivy
+  - zap

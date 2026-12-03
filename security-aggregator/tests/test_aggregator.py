@@ -1,0 +1,109 @@
+import datetime
+import json
+import os
+
+import pytest
+
+from aggregator import engine
+from aggregator.models import Finding
+from aggregator.parsers import load_all, normalize_path
+from aggregator.routes import RouteIndex
+from aggregator.sarif import to_sarif
+
+HERE = os.path.dirname(__file__)
+FIX = os.path.join(HERE, "fixtures")
+APP = os.path.join(HERE, "..", "..", "vulnerable-app")
+
+
+def pipeline(raw=FIX, baseline="/nonexistent.yml"):
+    idx = RouteIndex.build(APP)
+    findings, status = load_all(raw, "vulnerable-app", idx)
+    findings = engine.score(engine.apply_baseline(engine.correlate(engine.enrich(findings, idx)), baseline))
+    return findings, status, idx
+
+
+def test_normalize_path():
+    assert normalize_path("vulnerable-app/app/main.py", "vulnerable-app") == "app/main.py"
+    assert normalize_path("/path/app/main.py", "vulnerable-app") == "app/main.py"
+    assert normalize_path("./vulnerable-app/Dockerfile", "vulnerable-app") == "Dockerfile"
+
+
+def test_route_index_maps_lines_and_urls():
+    idx = RouteIndex.build(APP)
+    labels = {r[3] for r in idx.routes}
+    assert {"POST /login", "GET /users/{user_id}", "GET /ping", "GET /files"} <= labels
+    assert idx.endpoint_for_url("GET", "http://x:8000/users/42?a=1") == "GET /users/{user_id}"
+    assert idx.endpoint_for_url("POST", "http://x:8000/login") == "POST /login"
+
+
+def test_parsers_hide_secret_values():
+    findings, status, _ = pipeline()
+    assert all(v == "ok" for v in status.values())
+    blob = json.dumps([f.to_dict() for f in findings])
+    assert "k3Jd8Fq1Zx7Vb2Nm9Lp4Rt6Yw0Hs5Ca" not in blob  # khong ro ri gia tri secret
+
+
+def test_correlation_merges_sast_and_dast():
+    findings, _, _ = pipeline()
+    ping = [f for f in findings if f.category == "cmdi"]
+    assert len(ping) == 1 and sorted(ping[0].tools) == ["semgrep", "zap"]
+    assert ping[0].score > 7.5  # duoc xac nhan boi 2 tool -> diem cao hon
+
+
+def test_secret_merged_between_gitleaks_and_semgrep():
+    findings, _, _ = pipeline()
+    secrets = [f for f in findings if f.category == "secret"]
+    assert len(secrets) == 2 and all(set(f.tools) == {"gitleaks", "semgrep"} for f in secrets)
+
+
+def test_gate_fails_on_high_and_blocked_category():
+    findings, status, _ = pipeline()
+    gate = engine.evaluate_gate(findings, status, engine.load_policy("policy.yml"))
+    assert not gate["passed"]
+    assert any("secret" in r for r in gate["reasons"])
+
+
+def test_gate_fail_closed_when_tool_report_missing(tmp_path):
+    for n in ("semgrep.json", "gitleaks.json", "trivy.json"):
+        (tmp_path / n).write_text(open(os.path.join(FIX, n)).read())
+    findings, status, _ = pipeline(raw=str(tmp_path))
+    assert status["zap"] == "missing"
+    gate = engine.evaluate_gate([], status, {"max_findings": {}, "require_tools": ["zap"]})
+    assert not gate["passed"] and "zap" in gate["reasons"][0]
+
+
+def test_clean_scan_passes_gate(tmp_path):
+    for n in ("semgrep", "gitleaks"):
+        (tmp_path / f"{n}.json").write_text('{"results": []}' if n == "semgrep" else "[]")
+    (tmp_path / "trivy.json").write_text('{"Results": []}')
+    (tmp_path / "zap.json").write_text('{"site": []}')
+    findings, status, _ = pipeline(raw=str(tmp_path))
+    gate = engine.evaluate_gate(findings, status, engine.load_policy("policy.yml"))
+    assert gate["passed"] and findings == []
+
+
+def test_baseline_suppresses_until_expiry(tmp_path):
+    findings, _, _ = pipeline()
+    fp = next(f.fingerprint for f in findings if f.category == "cors")
+    base = tmp_path / "b.yml"
+    base.write_text(f"accepted:\n - fingerprint: {fp}\n   reason: test\n   expires: '2099-01-01'\n")
+    f1, _, _ = pipeline(baseline=str(base))
+    assert next(f for f in f1 if f.fingerprint == fp).suppressed
+    base.write_text(f"accepted:\n - fingerprint: {fp}\n   reason: test\n   expires: '2000-01-01'\n")
+    f2, _, _ = pipeline(baseline=str(base))
+    assert not next(f for f in f2 if f.fingerprint == fp).suppressed  # het han -> quay lai
+
+
+def test_fingerprint_is_stable():
+    a, _, _ = pipeline()
+    b, _, _ = pipeline()
+    assert sorted(f.fingerprint for f in a) == sorted(f.fingerprint for f in b)
+
+
+def test_sarif_structure_and_dast_mapped_to_source():
+    findings, _, idx = pipeline()
+    sarif = to_sarif(findings, "vulnerable-app", idx)
+    assert sarif["version"] == "2.1.0"
+    uris = {r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for r in sarif["runs"][0]["results"]}
+    assert "vulnerable-app/app/main.py" in uris
+    assert all(" " not in u for u in uris)  # loi DAST da duoc gan vao file ma nguon

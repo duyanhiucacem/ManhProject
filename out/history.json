@@ -1,0 +1,19 @@
+[
+  {
+    "build": "local",
+    "time": "2026-12-03 00:42",
+    "commit": "local",
+    "branch": "local",
+    "counts": {
+      "info": 0,
+      "low": 1,
+      "medium": 5,
+      "high": 10,
+      "critical": 0
+    },
+    "total": 16,
+    "risk": 109.5,
+    "gate": false,
+    "timings": {}
+  }
+]

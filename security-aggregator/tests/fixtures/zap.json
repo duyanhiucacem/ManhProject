@@ -1,0 +1,13 @@
+{"@version": "2.15.0", "site": [{"@name": "http://app:8000", "alerts": [
+ {"pluginid": "40018", "alert": "SQL Injection - SQLite", "riskcode": "3", "cweid": "89", "desc": "<p>SQL injection may be possible.</p>",
+  "instances": [{"uri": "http://app:8000/login", "method": "POST", "param": "username", "attack": "' OR 1=1--"}]},
+ {"pluginid": "6", "alert": "Path Traversal", "riskcode": "3", "cweid": "22", "desc": "<p>Path traversal.</p>",
+  "instances": [{"uri": "http://app:8000/files?name=..%2Fapp%2Fmain.py", "method": "GET", "param": "name"}]},
+ {"pluginid": "90020", "alert": "Remote OS Command Injection", "riskcode": "3", "cweid": "78", "desc": "<p>Command injection.</p>",
+  "instances": [{"uri": "http://app:8000/ping?host=1%3Bid", "method": "GET", "param": "host"}]},
+ {"pluginid": "10098", "alert": "Cross-Domain Misconfiguration", "riskcode": "2", "cweid": "264", "desc": "<p>CORS allows any origin.</p>",
+  "instances": [{"uri": "http://app:8000/", "method": "GET"}]},
+ {"pluginid": "10038", "alert": "Content Security Policy (CSP) Header Not Set", "riskcode": "2", "cweid": "693", "desc": "<p>CSP missing.</p>",
+  "instances": [{"uri": "http://app:8000/", "method": "GET"}, {"uri": "http://app:8000/users/1", "method": "GET"}]},
+ {"pluginid": "10036", "alert": "Server Leaks Version Information via \"Server\" HTTP Response Header Field", "riskcode": "1", "cweid": "497", "desc": "<p>Server header.</p>",
+  "instances": [{"uri": "http://app:8000/", "method": "GET"}]}]}]}

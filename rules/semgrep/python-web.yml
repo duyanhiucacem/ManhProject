@@ -1,0 +1,82 @@
+rules:
+  - id: custom.sqli-string-formatted-query
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Cau SQL duoc dung bang f-string/format/noi chuoi tu du lieu nguoi dung (SQL Injection).
+      Dung truy van tham so hoa: execute("... WHERE x = ?", (value,)).
+    metadata:
+      cwe: ["CWE-89: SQL Injection"]
+      owasp: "A03:2021 - Injection"
+    patterns:
+      - pattern-either:
+          - pattern: $DB.execute(f"...", ...)
+          - pattern: $DB.execute("..." % ..., ...)
+          - pattern: $DB.execute("...".format(...), ...)
+          - pattern: |
+              $Q = f"..."
+              ...
+              $DB.execute($Q, ...)
+
+  - id: custom.cmdi-shell-true-formatted
+    languages: [python]
+    severity: ERROR
+    message: >-
+      subprocess voi shell=True va chuoi dung tu input (OS Command Injection).
+      Dung danh sach doi so va shell=False, validate input.
+    metadata:
+      cwe: ["CWE-78: OS Command Injection"]
+      owasp: "A03:2021 - Injection"
+    pattern-either:
+      - pattern: subprocess.$FUNC(f"...", ..., shell=True, ...)
+      - pattern: subprocess.$FUNC("...".format(...), ..., shell=True, ...)
+      - pattern: subprocess.$FUNC("..." + $X, ..., shell=True, ...)
+
+  - id: custom.path-traversal-unchecked-join
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal).
+      Dung os.path.realpath va kiem tra nam trong thu muc cho phep.
+    metadata:
+      cwe: ["CWE-22: Path Traversal"]
+      owasp: "A01:2021 - Broken Access Control"
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern: $P
+          - pattern-inside: |
+              @$APP.$METHOD(...)
+              def $F(..., $P: str, ...):
+                  ...
+          - focus-metavariable: $P
+    pattern-sanitizers:
+      - pattern: os.path.realpath(...)
+    pattern-sinks:
+      - pattern: os.path.join(..., $X)
+        focus-metavariable: $X
+
+  - id: custom.hardcoded-secret
+    languages: [python]
+    severity: ERROR
+    message: Secret/khoa API/mat khau bi hardcode trong ma nguon. Dung bien moi truong hoac secret manager.
+    metadata:
+      cwe: ["CWE-798: Use of Hard-coded Credentials"]
+      owasp: "A02:2021 - Cryptographic Failures"
+    patterns:
+      - pattern: $NAME = "$VALUE"
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(secret|api_?key|token|passw(or)?d).*
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: ^.{8,}$
+
+  - id: custom.cors-allow-all-origins
+    languages: [python]
+    severity: WARNING
+    message: CORS cho phep moi origin ("*"). Gioi han danh sach origin tin cay.
+    metadata:
+      cwe: ["CWE-942: Permissive Cross-domain Policy"]
+      owasp: "A05:2021 - Security Misconfiguration"
+    pattern: $APP.add_middleware(CORSMiddleware, ..., allow_origins=["*"], ...)

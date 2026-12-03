@@ -1,0 +1,8 @@
+# Danh sach loi duoc CHAP NHAN RUI RO (co ly do, nguoi chiu trach nhiem, han xu ly).
+# Het han -> loi tu dong quay lai tinh vao quality gate.
+# Lay fingerprint tu report.json hoac dashboard.
+accepted: []
+#  - fingerprint: "abcd1234abcd1234"
+#    reason: "False positive: gia tri la placeholder trong tai lieu"
+#    owner: "nguyen"
+#    expires: "2027-03-31"

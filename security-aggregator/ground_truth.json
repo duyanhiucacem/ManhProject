@@ -1,0 +1,71 @@
+[
+ {
+  "id": "VULN-01",
+  "name": "SQL Injection - POST /login",
+  "category": "sqli",
+  "endpoint": "POST /login"
+ },
+ {
+  "id": "VULN-01b",
+  "name": "SQL Injection - GET /search",
+  "category": "sqli",
+  "endpoint": "GET /search"
+ },
+ {
+  "id": "VULN-01c",
+  "name": "SQL Injection - GET /users/{id}",
+  "category": "sqli",
+  "endpoint": "GET /users/{user_id}"
+ },
+ {
+  "id": "VULN-02",
+  "name": "BOLA/IDOR - GET /users/{id}",
+  "category": "bola",
+  "endpoint": "GET /users/{user_id}"
+ },
+ {
+  "id": "VULN-03",
+  "name": "Command Injection - GET /ping",
+  "category": "cmdi",
+  "endpoint": "GET /ping"
+ },
+ {
+  "id": "VULN-04",
+  "name": "Path Traversal - GET /files",
+  "category": "path-traversal",
+  "endpoint": "GET /files"
+ },
+ {
+  "id": "VULN-05",
+  "name": "Thu vien co CVE (requirements.txt)",
+  "category": "vulnerable-dependency",
+  "file": "requirements.txt"
+ },
+ {
+  "id": "VULN-06",
+  "name": "Hardcoded secrets (app/main.py)",
+  "category": "secret",
+  "file": "app/main.py"
+ },
+ {
+  "id": "VULN-07",
+  "name": "CORS cho phep moi origin",
+  "category": "cors"
+ },
+ {
+  "id": "VULN-08",
+  "name": "Mat khau luu plaintext (loi logic)",
+  "category": "plaintext-password"
+ },
+ {
+  "id": "VULN-09",
+  "name": "Dockerfile chay bang root",
+  "category": "container-misconfig",
+  "file": "Dockerfile"
+ },
+ {
+  "id": "VULN-10",
+  "name": "Thieu security headers",
+  "category": "security-headers"
+ }
+]

@@ -1,0 +1,8 @@
+{"SchemaVersion": 2, "Results": [
+ {"Target": "vulnerable-app/requirements.txt", "Class": "lang-pkgs", "Type": "pip", "Vulnerabilities": [
+  {"VulnerabilityID": "CVE-2018-18074", "PkgName": "requests", "InstalledVersion": "2.19.1", "FixedVersion": "2.20.0", "Severity": "HIGH", "Title": "python-requests: Redirect from HTTPS to HTTP does not remove Authorization header", "Description": "The Requests package before 2.20.0 for Python sends an HTTP Authorization header to an http URI upon receiving a same-hostname https-to-http redirect."},
+  {"VulnerabilityID": "CVE-2018-20060", "PkgName": "urllib3", "InstalledVersion": "1.23", "FixedVersion": "1.24.1", "Severity": "HIGH", "Title": "urllib3: Authorization header leaked on cross-origin redirect", "Description": "urllib3 before 1.23.x does not remove the Authorization HTTP header when following a cross-origin redirect."},
+  {"VulnerabilityID": "CVE-2020-28493", "PkgName": "jinja2", "InstalledVersion": "2.11.2", "FixedVersion": "2.11.3", "Severity": "MEDIUM", "Title": "python-jinja2: ReDoS in urlize filter", "Description": "Regular expression denial of service in the urlize filter."}]},
+ {"Target": "vulnerable-app/Dockerfile", "Class": "config", "Type": "dockerfile", "Misconfigurations": [
+  {"ID": "DS002", "Title": "Image user should not be 'root'", "Message": "Specify at least 1 USER command in Dockerfile with non-root user as argument", "Severity": "HIGH", "CauseMetadata": {"StartLine": 0}},
+  {"ID": "DS026", "Title": "No HEALTHCHECK defined", "Message": "Add HEALTHCHECK instruction in your Dockerfile", "Severity": "LOW", "CauseMetadata": {"StartLine": 0}}]}]}

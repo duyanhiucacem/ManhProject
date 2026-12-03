@@ -1,0 +1,231 @@
+name: DevSecOps Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.21.2
+  TRIVY_IMAGE: aquasec/trivy:0.57.1
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:stable
+
+jobs:
+  # ---------- Tang 1: kiem thu tinh, chay song song ----------
+  secrets:
+    name: Secret scan (Gitleaks) - ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [vulnerable-app, secure-app]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Gitleaks
+        run: |
+          mkdir -p raw && start=$(date +%s)
+          docker run --rm -v "$PWD:/path" $GITLEAKS_IMAGE detect --no-git \
+            --source "/path/${{ matrix.target }}" -f json -r /path/raw/gitleaks.json --exit-code 0
+          echo "gitleaks=$(( $(date +%s) - start ))" > raw/timing-gitleaks.env
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.target }}-gitleaks
+          path: raw/
+
+  sast:
+    name: SAST (Semgrep) - ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [vulnerable-app, secure-app]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Semgrep (rule tu viet + p/python)
+        run: |
+          pip install semgrep==1.97.0
+          mkdir -p raw && start=$(date +%s)
+          semgrep --metrics=off --config rules/semgrep/ --config p/python \
+            --json -o raw/semgrep.json "${{ matrix.target }}" || true
+          echo "semgrep=$(( $(date +%s) - start ))" > raw/timing-semgrep.env
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.target }}-semgrep
+          path: raw/
+
+  sca:
+    name: SCA + Dockerfile (Trivy) - ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [vulnerable-app, secure-app]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Trivy
+        run: |
+          mkdir -p raw && start=$(date +%s)
+          docker run --rm -v "$PWD:/work" $TRIVY_IMAGE fs --scanners vuln,misconfig \
+            --format json --output /work/raw/trivy.json "/work/${{ matrix.target }}" || true
+          echo "trivy=$(( $(date +%s) - start ))" > raw/timing-trivy.env
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.target }}-trivy
+          path: raw/
+
+  # ---------- Tang 2: kiem thu dong (DAST) tren app chay trong container ----------
+  dast:
+    name: DAST (OWASP ZAP) - ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [vulnerable-app, secure-app]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build va chay ung dung (staging)
+        run: |
+          docker build -t target-app "./${{ matrix.target }}"
+          docker network create zapnet
+          docker run -d --name app --network zapnet -e SECRET_KEY=ci-only-key target-app
+          for i in $(seq 1 30); do
+            docker run --rm --network zapnet curlimages/curl -sf http://app:8000/ && break || sleep 2
+          done
+      - name: ZAP API scan (tu OpenAPI)
+        run: |
+          mkdir -p raw && chmod 777 raw && start=$(date +%s)
+          docker run --rm --network zapnet -v "$PWD/raw:/zap/wrk:rw" $ZAP_IMAGE \
+            zap-api-scan.py -t http://app:8000/openapi.json -f openapi -J zap.json -I || true
+          echo "zap=$(( $(date +%s) - start ))" > raw/timing-zap.env
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.target }}-zap
+          path: raw/
+
+  # ---------- Tang 3: chuong trinh tu code - tong hop, cham diem, quality gate ----------
+  aggregate:
+    name: Aggregate + Quality gate - ${{ matrix.target }}
+    needs: [secrets, sast, sca, dast]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: vulnerable-app
+            enforce: false     # app co loi CO Y: gate se FAIL, chi de demo (khong lam do pipeline)
+            ground_truth: security-aggregator/ground_truth.json
+          - target: secure-app
+            enforce: true      # ban da sua: gate phai PASS, neu FAIL thi pipeline do
+            ground_truth: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r security-aggregator/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-${{ matrix.target }}-*
+          path: raw
+          merge-multiple: true
+      - name: Khoi phuc lich su build
+        run: |
+          mkdir -p history
+          git fetch origin security-history || true
+          git show origin/security-history:history/${{ matrix.target }}.json \
+            > history/${{ matrix.target }}.json 2>/dev/null || echo '[]' > history/${{ matrix.target }}.json
+          cat raw/timing-*.env > raw/timings.env 2>/dev/null || true
+      - name: Chay aggregator
+        id: agg
+        env:
+          PYTHONPATH: security-aggregator
+        run: |
+          python -m aggregator run --raw raw --target ${{ matrix.target }} \
+            --source ${{ matrix.target }} --history history/${{ matrix.target }}.json \
+            --timings raw/timings.env --out out \
+            ${{ matrix.ground_truth != '' && format('--ground-truth {0}', matrix.ground_truth) || '' }} \
+            ${{ matrix.enforce && '--enforce' || '' }}
+      - name: Tom tat vao GitHub Step Summary
+        if: always()
+        run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Day SARIF len GitHub Code Scanning
+        if: always()
+        continue-on-error: true   # can bat Code Scanning trong Settings
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: out/results.sarif
+          category: ${{ matrix.target }}
+      - name: Binh luan ket qua vao Pull Request
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.number }} --body-file out/summary.md
+      - name: Thong bao Telegram khi gate fail
+        if: always()
+        env:
+          PYTHONPATH: security-aggregator
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m aggregator notify --out out --only-on-fail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.target }}
+          path: out/
+
+  # ---------- Tang 4: xuat ban dashboard + lich su len nhanh security-history (GitHub Pages) ----------
+  publish:
+    name: Publish dashboard
+    needs: aggregate
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency: security-publish
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r security-aggregator/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: results
+      - name: Cap nhat nhanh security-history
+        env:
+          PYTHONPATH: security-aggregator
+        run: |
+          git config user.name "security-bot"
+          git config user.email "security-bot@users.noreply.github.com"
+          if git ls-remote --exit-code origin security-history >/dev/null 2>&1; then
+            git fetch origin security-history && git checkout -B security-history origin/security-history
+          else
+            git checkout --orphan security-history && git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p history
+          for d in results/out-*; do
+            t=${d#results/out-}
+            mkdir -p "$t" && cp "$d/dashboard.html" "$t/index.html" && cp "$d/history.json" "history/$t.json"
+          done
+          python -m aggregator index --history-dir history --output index.html
+          touch .nojekyll
+          git add -A && git commit -m "dashboard: build ${{ github.run_number }}" || echo "khong co thay doi"
+          git push origin security-history

@@ -1,0 +1,634 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "security-aggregator",
+          "version": "1.0.0",
+          "rules": [
+            {
+              "id": "secret/gitleaks:generic-api-key",
+              "name": "secret",
+              "shortDescription": {
+                "text": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations."
+              },
+              "properties": {
+                "tags": [
+                  "A02:2021 Cryptographic Failures",
+                  "CWE-798"
+                ]
+              }
+            },
+            {
+              "id": "cors/semgrep:cors-allow-all-origins",
+              "name": "cors",
+              "shortDescription": {
+                "text": "CORS cho phep moi origin (\"*\")"
+              },
+              "properties": {
+                "tags": [
+                  "A05:2021 Security Misconfiguration",
+                  "CWE-942"
+                ]
+              }
+            },
+            {
+              "id": "sqli/semgrep:sqli-string-formatted-query",
+              "name": "sqli",
+              "shortDescription": {
+                "text": "Cau SQL duoc dung bang f-string/format/noi chuoi tu du lieu nguoi dung (SQL Injection)"
+              },
+              "properties": {
+                "tags": [
+                  "A03:2021 Injection",
+                  "CWE-89"
+                ]
+              }
+            },
+            {
+              "id": "cmdi/semgrep:cmdi-shell-true-formatted",
+              "name": "cmdi",
+              "shortDescription": {
+                "text": "subprocess voi shell=True va chuoi dung tu input (OS Command Injection)"
+              },
+              "properties": {
+                "tags": [
+                  "A03:2021 Injection",
+                  "CWE-78"
+                ]
+              }
+            },
+            {
+              "id": "path-traversal/semgrep:path-traversal-unchecked-join",
+              "name": "path-traversal",
+              "shortDescription": {
+                "text": "Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal)"
+              },
+              "properties": {
+                "tags": [
+                  "A01:2021 Broken Access Control",
+                  "CWE-22"
+                ]
+              }
+            },
+            {
+              "id": "vulnerable-dependency/trivy:CVE-2018-18074",
+              "name": "vulnerable-dependency",
+              "shortDescription": {
+                "text": "requests 2.19.1: python-requests: Redirect from HTTPS to HTTP does not remove Authorization header"
+              },
+              "properties": {
+                "tags": [
+                  "A06:2021 Vulnerable and Outdated Components"
+                ]
+              }
+            },
+            {
+              "id": "vulnerable-dependency/trivy:CVE-2018-20060",
+              "name": "vulnerable-dependency",
+              "shortDescription": {
+                "text": "urllib3 1.23: urllib3: Authorization header leaked on cross-origin redirect"
+              },
+              "properties": {
+                "tags": [
+                  "A06:2021 Vulnerable and Outdated Components"
+                ]
+              }
+            },
+            {
+              "id": "vulnerable-dependency/trivy:CVE-2020-28493",
+              "name": "vulnerable-dependency",
+              "shortDescription": {
+                "text": "jinja2 2.11.2: python-jinja2: ReDoS in urlize filter"
+              },
+              "properties": {
+                "tags": [
+                  "A06:2021 Vulnerable and Outdated Components"
+                ]
+              }
+            },
+            {
+              "id": "container-misconfig/trivy:DS002",
+              "name": "container-misconfig",
+              "shortDescription": {
+                "text": "Image user should not be 'root'"
+              },
+              "properties": {
+                "tags": [
+                  "A05:2021 Security Misconfiguration"
+                ]
+              }
+            },
+            {
+              "id": "container-misconfig/trivy:DS026",
+              "name": "container-misconfig",
+              "shortDescription": {
+                "text": "No HEALTHCHECK defined"
+              },
+              "properties": {
+                "tags": [
+                  "A05:2021 Security Misconfiguration"
+                ]
+              }
+            },
+            {
+              "id": "sqli/zap:40018",
+              "name": "sqli",
+              "shortDescription": {
+                "text": "SQL Injection - SQLite"
+              },
+              "properties": {
+                "tags": [
+                  "A03:2021 Injection",
+                  "CWE-89"
+                ]
+              }
+            },
+            {
+              "id": "cors/zap:10098",
+              "name": "cors",
+              "shortDescription": {
+                "text": "Cross-Domain Misconfiguration"
+              },
+              "properties": {
+                "tags": [
+                  "A05:2021 Security Misconfiguration",
+                  "CWE-264"
+                ]
+              }
+            },
+            {
+              "id": "security-headers/zap:10038",
+              "name": "security-headers",
+              "shortDescription": {
+                "text": "Content Security Policy (CSP) Header Not Set"
+              },
+              "properties": {
+                "tags": [
+                  "A05:2021 Security Misconfiguration",
+                  "CWE-693"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "secret/gitleaks:generic-api-key",
+          "level": "error",
+          "message": {
+            "text": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations. [gitleaks, semgrep]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "9e471e5bb6235882"
+          },
+          "properties": {
+            "security-severity": "9.38",
+            "tools": [
+              "gitleaks",
+              "semgrep"
+            ]
+          }
+        },
+        {
+          "ruleId": "secret/gitleaks:generic-api-key",
+          "level": "error",
+          "message": {
+            "text": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations. [gitleaks, semgrep]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "b0913a5dd987742f"
+          },
+          "properties": {
+            "security-severity": "9.38",
+            "tools": [
+              "gitleaks",
+              "semgrep"
+            ]
+          }
+        },
+        {
+          "ruleId": "cors/semgrep:cors-allow-all-origins",
+          "level": "warning",
+          "message": {
+            "text": "CORS cho phep moi origin (\"*\") [semgrep]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "0dfa7103307ce906"
+          },
+          "properties": {
+            "security-severity": "5.0",
+            "tools": [
+              "semgrep"
+            ]
+          }
+        },
+        {
+          "ruleId": "sqli/semgrep:sqli-string-formatted-query",
+          "level": "error",
+          "message": {
+            "text": "Cau SQL duoc dung bang f-string/format/noi chuoi tu du lieu nguoi dung (SQL Injection) [semgrep] - GET /users/{user_id}"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 88
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "70704887f43256ce"
+          },
+          "properties": {
+            "security-severity": "7.5",
+            "tools": [
+              "semgrep"
+            ]
+          }
+        },
+        {
+          "ruleId": "sqli/semgrep:sqli-string-formatted-query",
+          "level": "error",
+          "message": {
+            "text": "Cau SQL duoc dung bang f-string/format/noi chuoi tu du lieu nguoi dung (SQL Injection) [semgrep] - GET /search"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 102
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "0ad5cf7478f2de42"
+          },
+          "properties": {
+            "security-severity": "7.5",
+            "tools": [
+              "semgrep"
+            ]
+          }
+        },
+        {
+          "ruleId": "cmdi/semgrep:cmdi-shell-true-formatted",
+          "level": "error",
+          "message": {
+            "text": "subprocess voi shell=True va chuoi dung tu input (OS Command Injection) [semgrep, zap] - GET /ping"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 112
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "15af03a58596e4a6"
+          },
+          "properties": {
+            "security-severity": "9.38",
+            "tools": [
+              "semgrep",
+              "zap"
+            ]
+          }
+        },
+        {
+          "ruleId": "path-traversal/semgrep:path-traversal-unchecked-join",
+          "level": "error",
+          "message": {
+            "text": "Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal) [semgrep, zap] - GET /files"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 121
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "a2746aff7efc952f"
+          },
+          "properties": {
+            "security-severity": "9.38",
+            "tools": [
+              "semgrep",
+              "zap"
+            ]
+          }
+        },
+        {
+          "ruleId": "vulnerable-dependency/trivy:CVE-2018-18074",
+          "level": "error",
+          "message": {
+            "text": "requests 2.19.1: python-requests: Redirect from HTTPS to HTTP does not remove Authorization header [trivy]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/requirements.txt"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "a9e4bcf765c8a0d2"
+          },
+          "properties": {
+            "security-severity": "7.5",
+            "tools": [
+              "trivy"
+            ]
+          }
+        },
+        {
+          "ruleId": "vulnerable-dependency/trivy:CVE-2018-20060",
+          "level": "error",
+          "message": {
+            "text": "urllib3 1.23: urllib3: Authorization header leaked on cross-origin redirect [trivy]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/requirements.txt"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "26c98474f41b97f7"
+          },
+          "properties": {
+            "security-severity": "7.5",
+            "tools": [
+              "trivy"
+            ]
+          }
+        },
+        {
+          "ruleId": "vulnerable-dependency/trivy:CVE-2020-28493",
+          "level": "warning",
+          "message": {
+            "text": "jinja2 2.11.2: python-jinja2: ReDoS in urlize filter [trivy]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/requirements.txt"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "0694e604a415e703"
+          },
+          "properties": {
+            "security-severity": "5.0",
+            "tools": [
+              "trivy"
+            ]
+          }
+        },
+        {
+          "ruleId": "container-misconfig/trivy:DS002",
+          "level": "error",
+          "message": {
+            "text": "Image user should not be 'root' [trivy]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/Dockerfile"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "5e16a87e2022f3cc"
+          },
+          "properties": {
+            "security-severity": "7.5",
+            "tools": [
+              "trivy"
+            ]
+          }
+        },
+        {
+          "ruleId": "container-misconfig/trivy:DS026",
+          "level": "note",
+          "message": {
+            "text": "No HEALTHCHECK defined [trivy]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/Dockerfile"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "2517f6ede792b31f"
+          },
+          "properties": {
+            "security-severity": "2.0",
+            "tools": [
+              "trivy"
+            ]
+          }
+        },
+        {
+          "ruleId": "sqli/zap:40018",
+          "level": "error",
+          "message": {
+            "text": "SQL Injection - SQLite [zap] - POST /login"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 70
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "274bd971d4c6be05"
+          },
+          "properties": {
+            "security-severity": "7.5",
+            "tools": [
+              "zap"
+            ]
+          }
+        },
+        {
+          "ruleId": "cors/zap:10098",
+          "level": "warning",
+          "message": {
+            "text": "Cross-Domain Misconfiguration [zap] - GET /"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 64
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "30b1e888e8e4e8fa"
+          },
+          "properties": {
+            "security-severity": "5.0",
+            "tools": [
+              "zap"
+            ]
+          }
+        },
+        {
+          "ruleId": "security-headers/zap:10038",
+          "level": "warning",
+          "message": {
+            "text": "Content Security Policy (CSP) Header Not Set [zap] - GET /"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 64
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "e4f6118e3d613f41"
+          },
+          "properties": {
+            "security-severity": "5.0",
+            "tools": [
+              "zap"
+            ]
+          }
+        },
+        {
+          "ruleId": "security-headers/zap:10038",
+          "level": "warning",
+          "message": {
+            "text": "Content Security Policy (CSP) Header Not Set [zap] - GET /users/{user_id}"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 85
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "381d2fee5601143d"
+          },
+          "properties": {
+            "security-severity": "5.0",
+            "tools": [
+              "zap"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

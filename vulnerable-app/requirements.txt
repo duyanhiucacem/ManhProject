@@ -1,0 +1,7 @@
+fastapi==0.110.0
+uvicorn==0.29.0
+# [VULN-05] Thu vien cu, co CVE da biet (de Trivy phat hien)
+requests==2.19.1
+urllib3==1.23
+jinja2==2.11.2
+markupsafe==2.0.1
