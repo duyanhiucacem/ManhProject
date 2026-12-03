@@ -20,5 +20,27 @@
       "trivy": 16,
       "zap": 78
     }
+  },
+  {
+    "build": "6",
+    "time": "2026-12-03 04:32",
+    "commit": "55271f5",
+    "branch": "main",
+    "counts": {
+      "info": 18,
+      "low": 4,
+      "medium": 0,
+      "high": 0,
+      "critical": 0
+    },
+    "total": 22,
+    "risk": 17.0,
+    "gate": true,
+    "timings": {
+      "gitleaks": 3,
+      "semgrep": 4,
+      "trivy": 16,
+      "zap": 54
+    }
   }
 ]
