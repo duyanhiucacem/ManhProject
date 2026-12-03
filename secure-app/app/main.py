@@ -12,6 +12,7 @@ import sqlite3
 import subprocess
 import time
 from collections import defaultdict
+from contextlib import asynccontextmanager
 
 import jwt
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -20,7 +21,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Secure Demo API", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Secure Demo API", version="1.0.0", lifespan=lifespan)
 
 # Khoa ky token doc tu bien moi truong, khong hardcode
 SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_urlsafe(32)
@@ -66,7 +74,6 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(hash_password(password, bytes.fromhex(salt_hex)), stored)
 
 
-@app.on_event("startup")
 def init_db():
     conn = get_db()
     conn.execute(
