@@ -1,0 +1,391 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DevSecOps Security Dashboard</title><style>
+:root {
+  --bg: #f8fafc;
+  --fg: #0f172a;
+  --mut: #64748b;
+  --line: #e2e8f0;
+  --card: #ffffff;
+  --card-alt: #f1f5f9;
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --pass: #16a34a;
+  --pass-soft: rgba(22, 163, 74, 0.12);
+  --fail: #dc2626;
+  --fail-soft: rgba(220, 38, 38, 0.10);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1120;
+    --fg: #f1f5f9;
+    --mut: #94a3b8;
+    --line: #1e293b;
+    --card: #111827;
+    --card-alt: #1e293b;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.14);
+    --pass: #22c55e;
+    --pass-soft: rgba(34, 197, 94, 0.14);
+    --fail: #ef4444;
+    --fail-soft: rgba(239, 68, 68, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1120;
+  --fg: #f1f5f9;
+  --mut: #94a3b8;
+  --line: #1e293b;
+  --card: #111827;
+  --card-alt: #1e293b;
+  --accent: #60a5fa;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+  --pass: #22c55e;
+  --pass-soft: rgba(34, 197, 94, 0.14);
+  --fail: #ef4444;
+  --fail-soft: rgba(239, 68, 68, 0.14);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 48px;
+  font: 14px/1.55 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+.container { max-width: 1220px; margin: 0 auto; }
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.title-wrap h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--mut);
+  font-size: 13px;
+}
+.meta code {
+  background: var(--card-alt);
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--fg);
+}
+.actions { display: flex; gap: 8px; align-items: center; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.gate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+.gate-pill.pass { background: var(--pass); }
+.gate-pill.fail { background: var(--fail); }
+
+.banner {
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+}
+.banner.pass { background: var(--pass-soft); border-color: rgba(22, 163, 74, 0.28); }
+.banner.fail { background: var(--fail-soft); border-color: rgba(220, 38, 38, 0.28); }
+.banner.warn { background: var(--warn-soft); border-color: rgba(217, 119, 6, 0.30); }
+.banner-title { font-weight: 700; margin-bottom: 4px; }
+.banner ul { margin: 6px 0 0 18px; padding: 0; }
+.banner li { margin: 2px 0; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.kpi::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--kpi-color, var(--accent));
+}
+.kpi-label { font-size: 12px; font-weight: 600; color: var(--mut); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 28px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
+.kpi-sub { font-size: 12px; color: var(--mut); margin-top: 4px; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+@media (max-width: 900px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.panel h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.panel-sub { font-size: 12px; color: var(--mut); }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td {
+  text-align: left;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mut);
+  font-weight: 700;
+  background: var(--card-alt);
+  white-space: nowrap;
+}
+tbody tr:hover { background: var(--card-alt); }
+tbody tr.suppressed-row { opacity: 0.65; }
+
+.sev {
+  display: inline-block;
+  color: #fff;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--card-alt);
+  color: var(--fg);
+  border: 1px solid var(--line);
+}
+.badge.ok { background: var(--pass-soft); color: var(--pass); border-color: transparent; }
+.badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.badge.err { background: var(--fail-soft); color: var(--fail); border-color: transparent; }
+.badge.multi { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+.loc-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  background: var(--card-alt);
+  padding: 2px 6px;
+  border-radius: 5px;
+  word-break: break-word;
+}
+.fp-btn {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  background: var(--card-alt);
+  color: var(--mut);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+.fp-btn:hover { border-color: var(--accent); color: var(--accent); }
+.desc-sub { color: var(--mut); font-size: 12px; margin-top: 3px; }
+.sup-note { color: var(--warn); font-size: 12px; margin-top: 3px; font-style: italic; }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.input, .select {
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+}
+.input { flex: 1 1 220px; min-width: 180px; }
+.chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mut);
+  cursor: pointer;
+}
+
+.bars { display: flex; flex-direction: column; gap: 10px; }
+.bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.bar-track { height: 8px; background: var(--card-alt); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+.gt-hit { color: var(--pass); font-weight: 700; text-align: center; }
+.gt-miss { color: var(--mut); text-align: center; }
+.empty-state { padding: 20px; text-align: center; color: var(--mut); font-size: 13px; }
+svg { width: 100%; height: auto; display: block; }
+.footer { text-align: center; color: var(--mut); font-size: 12px; margin-top: 24px; }
+</style></head><body><div class="container" style="max-width:980px"><header class="topbar"><div class="title-wrap"><h1>DevSecOps Security Dashboard</h1><div class="meta">So sánh kết quả kiểm thử bảo mật tự động giữa bản có lỗi (<code>vulnerable-app</code>) và bản đã khắc phục (<code>secure-app</code>).</div></div><div class="actions"><button type="button" class="btn" id="themeToggle">🌓 Giao diện</button></div></header><section class="kpi-grid"><div class="kpi" style="--kpi-color:#16a34a"><div class="kpi-label">secure-app</div><div class="kpi-val" style="font-size:22px;margin:8px 0"><span class="gate-pill pass">PASSED</span></div><div class="kpi-sub">Risk: <b>17.0</b> · Build #4 · <a href="secure-app/" style="color:var(--accent);font-weight:600">Xem chi tiết →</a></div></div><div class="kpi" style="--kpi-color:#dc2626"><div class="kpi-label">vulnerable-app</div><div class="kpi-val" style="font-size:22px;margin:8px 0"><span class="gate-pill fail">FAILED</span></div><div class="kpi-sub">Risk: <b>243.5</b> · Build #4 · <a href="vulnerable-app/" style="color:var(--accent);font-weight:600">Xem chi tiết →</a></div></div></section><section class="panel"><div class="panel-head"><h2>Bảng tổng hợp theo ứng dụng</h2><span class="panel-sub">Bấm vào tên ứng dụng để xem dashboard chi tiết</span></div><div class="scroll"><table><thead><tr><th>Ứng dụng</th><th>Critical</th><th>High</th><th>Medium</th><th>Low</th><th>Risk</th><th>Gate</th><th>Build</th><th>Thời gian</th></tr></thead><tbody><tr><td><a href="secure-app/" style="color:var(--accent);font-weight:700;text-decoration:none">secure-app</a></td><td>0</td><td>0</td><td>0</td><td>4</td><td><b>17.0</b></td><td><span class="badge ok">✅ PASSED</span></td><td>#4</td><td>2026-12-03 04:04</td></tr><tr><td><a href="vulnerable-app/" style="color:var(--accent);font-weight:700;text-decoration:none">vulnerable-app</a></td><td>0</td><td>17</td><td>16</td><td>10</td><td><b>243.5</b></td><td><span class="badge err">🚫 FAILED</span></td><td>#4</td><td>2026-12-03 04:04</td></tr></tbody></table></div></section><footer class="footer">Sinh tự động bởi <b>security-aggregator</b> · DevSecOps CI/CD Pipeline</footer></div><script>
+(function() {
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeToggle');
+  try {
+    const saved = localStorage.getItem('sec-dash-theme');
+    if (saved) root.setAttribute('data-theme', saved);
+  } catch (_) {}
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function() {
+      const current = root.getAttribute('data-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const next = current ? (current === 'dark' ? 'light' : 'dark') : (prefersDark ? 'light' : 'dark');
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('sec-dash-theme', next); } catch (_) {}
+    });
+  }
+
+  const search = document.getElementById('findingSearch');
+  const toolSelect = document.getElementById('toolFilter');
+  const showSup = document.getElementById('showSuppressed');
+  const chips = Array.from(document.querySelectorAll('.chip[data-sev]'));
+  const rows = Array.from(document.querySelectorAll('#findingsBody tr[data-sev]'));
+  const countEl = document.getElementById('visibleCount');
+  let activeSev = 'all';
+
+  function applyFilter() {
+    const q = (search ? search.value : '').trim().toLowerCase();
+    const tool = toolSelect ? toolSelect.value : 'all';
+    const includeSup = showSup ? showSup.checked : true;
+    let shown = 0;
+    rows.forEach(function(tr) {
+      const sev = tr.getAttribute('data-sev');
+      const tools = (tr.getAttribute('data-tools') || '').split(',');
+      const sup = tr.getAttribute('data-suppressed') === '1';
+      const text = tr.textContent.toLowerCase();
+      const ok = (activeSev === 'all' || sev === activeSev)
+        && (tool === 'all' || tools.includes(tool))
+        && (includeSup || !sup)
+        && (!q || text.includes(q));
+      tr.style.display = ok ? '' : 'none';
+      if (ok) shown += 1;
+    });
+    if (countEl) countEl.textContent = shown + ' / ' + rows.length + ' phát hiện';
+  }
+
+  chips.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      chips.forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      activeSev = btn.getAttribute('data-sev');
+      applyFilter();
+    });
+  });
+  if (search) search.addEventListener('input', applyFilter);
+  if (toolSelect) toolSelect.addEventListener('change', applyFilter);
+  if (showSup) showSup.addEventListener('change', applyFilter);
+
+  document.querySelectorAll('.fp-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const fp = btn.getAttribute('data-fp');
+      if (navigator.clipboard && fp) {
+        navigator.clipboard.writeText(fp).then(function() {
+          const orig = btn.textContent;
+          btn.textContent = 'Đã chép';
+          setTimeout(function() { btn.textContent = orig; }, 1200);
+        });
+      }
+    });
+  });
+  applyFilter();
+})();
+</script></body></html>
