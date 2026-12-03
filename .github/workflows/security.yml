@@ -255,7 +255,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: out-*
-          path: results
+          path: ${{ runner.temp }}/results
       - name: Sao chep aggregator truoc khi chuyen nhanh
         run: cp -r security-aggregator "${{ runner.temp }}/security-aggregator"
       - name: Cap nhat nhanh security-history
@@ -266,12 +266,14 @@ jobs:
           git config user.email "security-bot@users.noreply.github.com"
           if git ls-remote --exit-code origin security-history >/dev/null 2>&1; then
             git fetch origin security-history && git checkout -B security-history origin/security-history
+            git rm -rf results >/dev/null 2>&1 || true
           else
             git checkout --orphan security-history && git rm -rf . >/dev/null 2>&1 || true
           fi
           mkdir -p history
-          for d in results/out-*; do
-            t=${d#results/out-}
+          for d in "${{ runner.temp }}/results"/out-*; do
+            t=$(basename "$d")
+            t=${t#out-}
             mkdir -p "$t" && cp "$d/dashboard.html" "$t/index.html" && cp "$d/history.json" "history/$t.json"
           done
           python -m aggregator index --history-dir history --output index.html
