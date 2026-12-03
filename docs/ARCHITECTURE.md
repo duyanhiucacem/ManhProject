@@ -28,15 +28,15 @@ flowchart LR
 
 ## Phần tự phát triển (điểm nhấn của đồ án)
 1. **Chuẩn hóa**: 4 định dạng report khác nhau → một `Finding` chung (`models.py`, `parsers.py`).
-2. **Tương quan SAST ↔ DAST** (`routes.py`): dùng AST của Python để biết dòng code nào thuộc endpoint nào
-   (ví dụ dòng 112 → `GET /ping`). Nhờ đó lỗi Semgrep tìm trong code và lỗi ZAP tìm qua HTTP được **gộp thành một lỗi
-   được xác nhận bởi 2 công cụ**, giảm trùng lặp và tăng độ tin cậy.
+2. **Tương quan SAST ↔ DAST** (`routes.py`, `engine.py`): dùng AST của Python để biết dòng code nào thuộc endpoint nào
+   (hỗ trợ cả `@app.*` lẫn `APIRouter(prefix=...)`), đồng thời gộp các lỗi cấp ứng dụng như CORS. Nhờ đó lỗi Semgrep tìm trong code và lỗi ZAP tìm qua HTTP được **gộp thành một lỗi được xác nhận bởi 2 công cụ**, giảm trùng lặp và tăng độ tin cậy.
 3. **Chấm điểm** (`engine.py`): điểm theo mức độ, cộng 25% cho mỗi công cụ xác nhận thêm (tối đa 10); tổng rủi ro mỗi build.
-4. **Baseline có hạn** (`baseline.yml`): chấp nhận rủi ro/false positive kèm lý do, người chịu trách nhiệm và ngày hết hạn; hết hạn tự quay lại gate.
+4. **Baseline có hạn & cảnh báo** (`baseline.yml`): chấp nhận rủi ro/false positive kèm lý do, người chịu trách nhiệm và ngày hết hạn; hết hạn tự quay lại gate và cảnh báo sớm khi sắp hết hạn (≤ 7 ngày).
 5. **Quality gate fail-closed** (`policy.yml`): thiếu báo cáo của tool bắt buộc → không cho qua (tránh trường hợp tool lỗi mà pipeline vẫn xanh).
 6. **Không rò rỉ secret**: report chỉ lưu vị trí, không lưu giá trị secret.
-7. **Đánh giá tự động** (`evaluate.py`): đối chiếu với `ground_truth.json` → recall từng tool, thời gian chạy, lỗi bị bỏ sót.
-8. **Dashboard tĩnh + lịch sử** theo từng build, xuất SARIF cho GitHub Code Scanning.
+7. **Đánh giá khoa học** (`evaluate.py`): đối chiếu `ground_truth.json` → tính **Recall, Precision, F1-score**, **tỷ lệ giảm trùng lặp (dedupe rate)**, thời gian chạy, lỗi bị bỏ sót.
+8. **Supply Chain & Kiểm thử hồi quy bảo mật**: xuất SBOM CycloneDX, quét Docker image (`trivy image`), hỗ trợ Authenticated DAST (ZAP kèm JWT) và bộ PoC `security-tests/` kiểm chứng chống SQLi, Path Traversal, BOLA/IDOR.
+9. **Dashboard tĩnh hiện đại + lịch sử** (tiếng Việt có dấu, lọc/tìm kiếm phát hiện, copy fingerprint, dark/light mode), xuất SARIF cho GitHub Code Scanning.
 
 ## Hai ứng dụng đối chứng
 - `vulnerable-app/`: lỗi cố ý → gate **phải FAIL**.

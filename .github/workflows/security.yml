@@ -15,6 +15,28 @@ env:
   ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:stable
 
 jobs:
+  # ---------- Tang 0: unit test aggregator & kiem thu hoi quy bao mat (PoC) ----------
+  security_tests:
+    name: Unit tests & Security Regression (PoC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cai dat dependencies
+        run: |
+          pip install -r security-aggregator/requirements.txt
+          pip install -r secure-app/requirements.txt
+          pip install -r security-tests/requirements.txt
+      - name: Chay unit test cho security-aggregator
+        working-directory: security-aggregator
+        env:
+          PYTHONPATH: .
+        run: python -m pytest tests -v
+      - name: Chay kiem thu hoi quy bao mat (PoC SQLi, IDOR, Path Traversal)
+        run: python -m pytest security-tests -v
+
   # ---------- Tang 1: kiem thu tinh, chay song song ----------
   secrets:
     name: Secret scan (Gitleaks) - ${{ matrix.target }}
@@ -61,7 +83,7 @@ jobs:
           path: raw/
 
   sca:
-    name: SCA + Dockerfile (Trivy) - ${{ matrix.target }}
+    name: SCA + Dockerfile + SBOM (Trivy) - ${{ matrix.target }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -69,20 +91,26 @@ jobs:
         target: [vulnerable-app, secure-app]
     steps:
       - uses: actions/checkout@v4
-      - name: Run Trivy
+      - name: Run Trivy (vuln + misconfig) va tao SBOM CycloneDX
         run: |
-          mkdir -p raw && start=$(date +%s)
+          mkdir -p raw sbom && start=$(date +%s)
           docker run --rm -v "$PWD:/work" $TRIVY_IMAGE fs --scanners vuln,misconfig \
             --format json --output /work/raw/trivy.json "/work/${{ matrix.target }}" || true
           echo "trivy=$(( $(date +%s) - start ))" > raw/timing-trivy.env
+          docker run --rm -v "$PWD:/work" $TRIVY_IMAGE fs --format cyclonedx \
+            --output "/work/sbom/sbom-${{ matrix.target }}.cdx.json" "/work/${{ matrix.target }}" || true
       - uses: actions/upload-artifact@v4
         with:
           name: raw-${{ matrix.target }}-trivy
           path: raw/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ matrix.target }}
+          path: sbom/
 
-  # ---------- Tang 2: kiem thu dong (DAST) tren app chay trong container ----------
+  # ---------- Tang 2: quet image + DAST co xac thuc tren container staging ----------
   dast:
-    name: DAST (OWASP ZAP) - ${{ matrix.target }}
+    name: Image scan + DAST (OWASP ZAP) - ${{ matrix.target }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -90,29 +118,47 @@ jobs:
         target: [vulnerable-app, secure-app]
     steps:
       - uses: actions/checkout@v4
-      - name: Build va chay ung dung (staging)
+      - name: Build, quet Docker image va chay staging container
         run: |
           docker build -t target-app "./${{ matrix.target }}"
+          mkdir -p image-scan
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/image-scan:/out" \
+            $TRIVY_IMAGE image --format json --output "/out/trivy-image-${{ matrix.target }}.json" target-app || true
           docker network create zapnet
-          docker run -d --name app --network zapnet -e SECRET_KEY=ci-only-key target-app
+          docker run -d --name app --network zapnet \
+            -e SECRET_KEY=ci-only-key -e ADMIN_PASSWORD=ci-admin-pass-123 target-app
           for i in $(seq 1 30); do
             docker run --rm --network zapnet curlimages/curl -sf http://app:8000/ && break || sleep 2
           done
-      - name: ZAP API scan (tu OpenAPI)
+      - name: ZAP API scan (ho tro Authenticated DAST qua JWT)
         run: |
           mkdir -p raw && chmod 777 raw && start=$(date +%s)
-          docker run --rm --network zapnet -v "$PWD/raw:/zap/wrk:rw" $ZAP_IMAGE \
+          ZAP_AUTH_ENV=()
+          if [ "${{ matrix.target }}" = "secure-app" ]; then
+            TOKEN=$(docker run --rm --network zapnet curlimages/curl -sf -X POST http://app:8000/login \
+              -H "Content-Type: application/json" \
+              -d '{"username":"admin","password":"ci-admin-pass-123"}' \
+              | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])' 2>/dev/null || true)
+            if [ -n "$TOKEN" ]; then
+              ZAP_AUTH_ENV=(-e ZAP_AUTH_HEADER=Authorization -e "ZAP_AUTH_HEADER_VALUE=Bearer $TOKEN")
+            fi
+          fi
+          docker run --rm --network zapnet -v "$PWD/raw:/zap/wrk:rw" "${ZAP_AUTH_ENV[@]}" $ZAP_IMAGE \
             zap-api-scan.py -t http://app:8000/openapi.json -f openapi -J zap.json -I || true
           echo "zap=$(( $(date +%s) - start ))" > raw/timing-zap.env
       - uses: actions/upload-artifact@v4
         with:
           name: raw-${{ matrix.target }}-zap
           path: raw/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-scan-${{ matrix.target }}
+          path: image-scan/
 
   # ---------- Tang 3: chuong trinh tu code - tong hop, cham diem, quality gate ----------
   aggregate:
     name: Aggregate + Quality gate - ${{ matrix.target }}
-    needs: [secrets, sast, sca, dast]
+    needs: [security_tests, secrets, sast, sca, dast]
     if: always()
     runs-on: ubuntu-latest
     permissions:

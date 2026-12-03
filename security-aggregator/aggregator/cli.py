@@ -8,8 +8,16 @@ import sys
 
 from . import history as hist
 from .dashboard import render_dashboard, render_index, render_summary
-from .engine import (apply_baseline, correlate, enrich, evaluate_gate, load_policy,
-                     score, summarize)
+from .engine import (
+    apply_baseline,
+    check_baseline_expiring,
+    correlate,
+    enrich,
+    evaluate_gate,
+    load_policy,
+    score,
+    summarize,
+)
 from .evaluate import evaluate, to_markdown
 from .notify import build_message, send_telegram
 from .parsers import load_all
@@ -20,39 +28,55 @@ from .sarif import to_sarif
 def read_timings(path):
     timings = {}
     if path and os.path.exists(path):
-        for line in open(path, encoding="utf-8"):
-            if "=" in line:
-                k, v = line.strip().split("=", 1)
-                try:
-                    timings[k] = int(v)
-                except ValueError:
-                    pass
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if "=" in line:
+                    k, v = line.strip().split("=", 1)
+                    try:
+                        timings[k] = int(v)
+                    except ValueError:
+                        pass
     return timings
 
 
 def cmd_run(a):
     os.makedirs(a.out, exist_ok=True)
     route_index = RouteIndex.build(a.source)
-    findings, tools_status = load_all(a.raw, a.target, route_index)
-    findings = score(apply_baseline(correlate(enrich(findings, route_index)), a.baseline))
+    raw_findings, tools_status = load_all(a.raw, a.target, route_index)
+    raw_count = len(raw_findings)
+    findings = score(apply_baseline(correlate(enrich(raw_findings, route_index)), a.baseline))
+    baseline_warnings = check_baseline_expiring(a.baseline)
     policy = load_policy(a.policy)
     gate = evaluate_gate(findings, tools_status, policy)
     timings = read_timings(a.timings)
     env = os.environ
-    run_url = (f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}"
-               if env.get("GITHUB_RUN_ID") else "")
+    run_url = (
+        f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}"
+        if env.get("GITHUB_RUN_ID")
+        else ""
+    )
     report = {
         "target": a.target,
-        "build": {"build": env.get("GITHUB_RUN_NUMBER", "local"),
-                  "branch": env.get("GITHUB_REF_NAME", "local"),
-                  "commit": (env.get("GITHUB_SHA", "")[:7] or "local"),
-                  "time": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")},
-        "tools": tools_status, "timings": timings, "gate": gate,
-        "summary": summarize(findings), "run_url": run_url,
+        "build": {
+            "build": env.get("GITHUB_RUN_NUMBER", "local"),
+            "branch": env.get("GITHUB_REF_NAME", "local"),
+            "commit": (env.get("GITHUB_SHA", "")[:7] or "local"),
+            "time": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        },
+        "tools": tools_status,
+        "timings": timings,
+        "gate": gate,
+        "baseline_warnings": baseline_warnings,
+        "summary": summarize(findings, raw_count=raw_count),
+        "run_url": run_url,
         "findings": [f.to_dict() for f in sorted(findings, key=lambda x: -x.score)],
     }
     history = hist.append(hist.load(a.history), hist.make_record(report))
-    evaluation = evaluate(findings, a.ground_truth, list(tools_status)) if a.ground_truth else None
+    evaluation = (
+        evaluate(findings, a.ground_truth, list(tools_status), raw_count=raw_count)
+        if a.ground_truth
+        else None
+    )
     eval_md = to_markdown(evaluation, timings) if evaluation else ""
 
     def write(name, content, is_json=False):
@@ -78,9 +102,10 @@ def cmd_run(a):
 
 
 def cmd_notify(a):
-    report = json.load(open(os.path.join(a.out, "report.json"), encoding="utf-8"))
+    with open(os.path.join(a.out, "report.json"), encoding="utf-8") as fh:
+        report = json.load(fh)
     if a.only_on_fail and report["gate"]["passed"]:
-        print("gate passed -> khong gui thong bao")
+        print("gate passed -> không gửi thông báo")
         return 0
     print("telegram:", send_telegram(build_message(report)))
     return 0
@@ -94,24 +119,25 @@ def cmd_index(a):
             t = os.path.splitext(os.path.basename(path))[0]
             entries.append((t, h[-1], f"{t}/"))
     os.makedirs(os.path.dirname(a.output) or ".", exist_ok=True)
-    open(a.output, "w", encoding="utf-8").write(render_index(entries))
+    with open(a.output, "w", encoding="utf-8") as fh:
+        fh.write(render_index(entries))
     return 0
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="aggregator")
     sub = p.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="gom report, cham diem, quality gate")
-    r.add_argument("--raw", required=True, help="thu muc chua gitleaks.json, semgrep.json, trivy.json, zap.json")
-    r.add_argument("--target", required=True, help="ten thu muc ung dung (vulnerable-app | secure-app)")
-    r.add_argument("--source", default="", help="thu muc ma nguon ung dung (de anh xa dong code -> endpoint)")
+    r = sub.add_parser("run", help="gom report, chấm điểm, quality gate")
+    r.add_argument("--raw", required=True, help="thư mục chứa gitleaks.json, semgrep.json, trivy.json, zap.json")
+    r.add_argument("--target", required=True, help="tên thư mục ứng dụng (vulnerable-app | secure-app)")
+    r.add_argument("--source", default="", help="thư mục mã nguồn ứng dụng (để ánh xạ dòng code -> endpoint)")
     r.add_argument("--policy", default="security-aggregator/policy.yml")
     r.add_argument("--baseline", default="security-aggregator/baseline.yml")
     r.add_argument("--history", default="history.json")
     r.add_argument("--ground-truth", default="")
     r.add_argument("--timings", default="")
     r.add_argument("--out", default="out")
-    r.add_argument("--enforce", action="store_true", help="exit 1 neu quality gate fail")
+    r.add_argument("--enforce", action="store_true", help="exit 1 nếu quality gate fail")
     r.set_defaults(fn=cmd_run)
     n = sub.add_parser("notify")
     n.add_argument("--out", default="out")

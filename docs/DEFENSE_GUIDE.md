@@ -14,7 +14,9 @@
 
 **Phần nào do em tự làm, không phải ghép tool?** Aggregator: chuẩn hóa 4 định dạng, tương quan SAST↔DAST bằng AST, chấm điểm, baseline có hạn, gate fail-closed, đánh giá tự động, dashboard, SARIF, thông báo; cùng 5 rule Semgrep tự viết và 2 ứng dụng đối chứng.
 
-**Làm sao biết kết quả đúng (false positive/negative)?** Có `ground_truth.json` (lỗi cài sẵn, biết đáp án). Tính recall từng tool; kết quả không khớp ground truth được đếm riêng để triage thủ công. Lỗi logic (IDOR, mật khẩu plaintext) cố ý không tool nào bắt được → nêu rõ là giới hạn.
+**Làm sao biết kết quả đúng (false positive/negative)?** Có `ground_truth.json` (lỗi cài sẵn, biết đáp án). `evaluate.py` tính cả **Recall, Precision, F1-score** từng công cụ lẫn kết hợp, cùng **tỷ lệ giảm trùng lặp** sau tương quan. Lỗi logic phân quyền (`VULN-02` BOLA/IDOR) mà scanner tự động bỏ sót được kiểm chứng bổ sung bằng bộ PoC trong `security-tests/test_security_poc.py`.
+
+**DAST có quét được các endpoint yêu cầu đăng nhập (JWT) không?** Có. Trong job `dast`, pipeline đăng nhập lấy JWT token của `secure-app` và truyền qua `ZAP_AUTH_HEADER` / `ZAP_AUTH_HEADER_VALUE` để OWASP ZAP chạy **Authenticated DAST**, quét sâu vào các API cần xác thực thay vì dừng lại ở lỗi `401`.
 
 **Tại sao dùng điểm tăng 25% khi nhiều tool xác nhận?** Heuristic: lỗi được phát hiện độc lập bằng 2 phương pháp (đọc code và tấn công thật) ít khả năng là false positive. Hệ số 25% là lựa chọn thiết kế, có thể hiệu chỉnh trong `engine.score`.
 

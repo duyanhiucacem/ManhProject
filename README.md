@@ -6,18 +6,21 @@ chuẩn hóa, tương quan, chấm điểm, áp quality gate → dashboard, SARI
 ## Cấu trúc
 | Thư mục | Nội dung |
 |---|---|
-| `.github/workflows/security.yml` | Pipeline CI/CD |
+| `.github/workflows/security.yml` | Pipeline CI/CD (SAST, Secret, SCA+SBOM, Image scan, Authenticated DAST, PoC tests) |
 | `vulnerable-app/` | API FastAPI có lỗ hổng cố ý (gate phải FAIL) |
 | `secure-app/` | Bản đã sửa (gate phải PASS) |
 | `security-aggregator/` | Chương trình tự viết (Python) + test + `policy.yml`, `baseline.yml`, `ground_truth.json` |
-| `rules/semgrep/` | Rule Semgrep tự viết |
+| `security-tests/` | Bộ kiểm thử hồi quy bảo mật (PoC SQLi, BOLA/IDOR, Path Traversal, Security Headers) |
+| `rules/semgrep/` | Rule Semgrep tự viết (6 rule: SQLi, CMDi, Path Traversal, Secret, CORS, Plaintext Password) |
 | `docs/` | Kiến trúc, danh sách lỗ hổng, hướng dẫn bảo vệ, dàn ý báo cáo, kết quả mẫu |
 
-## Chạy aggregator tại máy
+## Chạy aggregator & security tests tại máy
 ```bash
 cd security-aggregator && pip install -r requirements.txt
-PYTHONPATH=. python -m pytest tests          # 11 test
-cd .. && PYTHONPATH=security-aggregator python -m aggregator run \
+PYTHONPATH=. python -m pytest tests          # unit test aggregator
+cd .. && pip install -r secure-app/requirements.txt -r security-tests/requirements.txt
+python -m pytest security-tests -v           # PoC kiểm chứng vulnerable-app vs secure-app
+PYTHONPATH=security-aggregator python -m aggregator run \
   --raw security-aggregator/tests/fixtures --target vulnerable-app --source vulnerable-app \
   --ground-truth security-aggregator/ground_truth.json --out out
 # mở out/dashboard.html

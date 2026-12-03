@@ -13,9 +13,9 @@ Dùng bảng này làm "đáp án" để đo tỉ lệ phát hiện của từng
 | VULN-05 | Thư viện có CVE | requirements.txt | A06 | Trivy |
 | VULN-06 | Hardcoded secrets (giả) | app/main.py | A02 | Gitleaks, Semgrep |
 | VULN-07 | CORS quá lỏng | app/main.py | A05 | Semgrep, ZAP |
-| VULN-08 | Mật khẩu lưu plaintext (lỗi logic) | app/main.py | A02 | Không tool nào (cần review thủ công) |
+| VULN-08 | Mật khẩu lưu plaintext | app/main.py | A02 | Semgrep (custom rule `plaintext-password-storage`) |
 | VULN-09 | Dockerfile chạy root | Dockerfile | A05 | Trivy (misconfig) |
 | VULN-10 | Thiếu security headers (CSP, X-Frame-Options...) | toàn bộ response | A05 | ZAP |
 
 
-> VULN-02 và VULN-08 cố ý là lỗi **logic nghiệp vụ**: các công cụ tự động thường không bắt được. Đây là phần giới hạn cần nêu trong báo cáo (cần code review/pentest thủ công bổ sung).
+> `VULN-02` (BOLA/IDOR) cố ý là lỗi **logic nghiệp vụ phân quyền**: các công cụ quét tự động truyền thống không bắt được, do đó hệ thống bổ sung bộ **Security Regression Tests (PoC)** trong `security-tests/test_security_poc.py` để kiểm chứng và chặn ngay ở tầng kiểm thử tự động.
