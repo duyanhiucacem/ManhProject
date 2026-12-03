@@ -112,6 +112,7 @@ jobs:
   dast:
     name: Image scan + DAST (OWASP ZAP) - ${{ matrix.target }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

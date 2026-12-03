@@ -109,10 +109,13 @@ def search(q: str = ""):
 # [VULN-03] OS Command Injection (A03) - shell=True voi input nguoi dung
 @app.get("/ping")
 def ping(host: str):
-    out = subprocess.run(
-        f"ping -c 1 {host}", shell=True, capture_output=True, text=True
-    )
-    return {"output": out.stdout + out.stderr}
+    try:
+        out = subprocess.run(
+            f"ping -c 1 {host}", shell=True, capture_output=True, text=True, timeout=5
+        )
+        return {"output": out.stdout + out.stderr}
+    except subprocess.TimeoutExpired:
+        return {"output": "ping timeout"}
 
 
 # [VULN-04] Path Traversal (A01) - khong chuan hoa duong dan

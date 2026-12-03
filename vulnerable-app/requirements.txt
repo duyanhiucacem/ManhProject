@@ -1,7 +1,8 @@
 fastapi==0.110.0
 uvicorn==0.29.0
-# [VULN-05] Thu vien cu, co CVE da biet (de Trivy phat hien)
-requests==2.19.1
-urllib3==1.23
+# [VULN-05] Thư viện cũ có CVE đã biết (tương thích idna>=2.8 của anyio để pip không bị backtracking)
+requests==2.25.1
+urllib3==1.26.4
+idna==2.10
 jinja2==2.11.2
 markupsafe==2.0.1
