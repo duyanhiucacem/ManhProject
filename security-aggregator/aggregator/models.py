@@ -21,7 +21,8 @@ class Finding:
     description: str = ""
     cwe: str = ""
     owasp: str = ""
-    # Cac truong duoc dien boi engine
+    remediation: str = ""
+    # Các trường được điền bởi engine
     tools: list = field(default_factory=list)
     rule_ids: list = field(default_factory=list)
     fingerprint: str = ""

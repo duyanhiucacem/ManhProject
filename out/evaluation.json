@@ -38,7 +38,6 @@
       "id": "VULN-04",
       "name": "Path Traversal - GET /files",
       "detected_by": [
-        "semgrep",
         "zap"
       ]
     },
@@ -96,13 +95,13 @@
       "unmapped": 0
     },
     "semgrep": {
-      "detected": 6,
-      "recall": 0.5,
-      "precision": 1.0,
-      "f1": 0.67,
+      "detected": 5,
+      "recall": 0.42,
+      "precision": 0.86,
+      "f1": 0.56,
       "findings": 7,
-      "matched": 7,
-      "unmapped": 0
+      "matched": 6,
+      "unmapped": 1
     },
     "trivy": {
       "detected": 2,
@@ -126,11 +125,11 @@
   "total": 12,
   "combined_detected": 10,
   "combined_recall": 0.83,
-  "combined_precision": 1.0,
-  "combined_f1": 0.91,
+  "combined_precision": 0.94,
+  "combined_f1": 0.88,
   "raw_findings": 21,
-  "unique_findings": 15,
-  "dedupe_rate": 0.29,
+  "unique_findings": 16,
+  "dedupe_rate": 0.24,
   "missed": [
     {
       "id": "VULN-02",

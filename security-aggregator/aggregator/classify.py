@@ -44,3 +44,23 @@ def classify(rule_id: str, title: str, default: str = "other") -> str:
 
 def owasp_for(category: str) -> str:
     return OWASP.get(category, OWASP["other"])
+
+
+REMEDIATION = {
+    "sqli": "Sử dụng truy vấn tham số hóa (parameterized query / prepared statement), không nối chuỗi trực tiếp vào SQL.",
+    "cmdi": "Thay shell=True bằng danh sách đối số (shell=False) và kiểm tra chặt định dạng đầu vào theo whitelist.",
+    "path-traversal": "Chuẩn hóa đường dẫn bằng os.path.realpath() và xác minh đường dẫn nằm trong thư mục gốc cho phép.",
+    "cors": "Giới hạn allow_origins theo danh sách tên miền tin cậy cụ thể, không dùng ký tự đại diện '*'.",
+    "security-headers": "Bổ sung các HTTP security header (Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy).",
+    "secret": "Thu hồi secret đã lộ, đưa ra khỏi mã nguồn và nạp qua biến môi trường hoặc Secret Manager.",
+    "plaintext-password": "Không lưu hoặc so sánh mật khẩu dạng rõ; băm kèm salt bằng thuật toán mạnh (scrypt, bcrypt hoặc Argon2).",
+    "vulnerable-dependency": "Nâng cấp thư viện phụ thuộc lên phiên bản đã vá CVE (FixedVersion) và kiểm tra lại với Trivy/SBOM.",
+    "container-misconfig": "Chạy container bằng user không có quyền root (USER appuser), dùng base image tối giản và thêm HEALTHCHECK.",
+    "bola": "Kiểm tra xác thực JWT và đối chiếu quyền sở hữu tài nguyên (owner/role) trước khi trả dữ liệu.",
+    "xss": "Encode/escape dữ liệu đầu ra theo ngữ cảnh HTML và áp dụng chính sách Content-Security-Policy chặt chẽ.",
+    "other": "Xem chi tiết mô tả kỹ thuật của công cụ quét để đánh giá rủi ro và áp dụng bản vá phù hợp.",
+}
+
+
+def remediation_for(category: str) -> str:
+    return REMEDIATION.get(category, REMEDIATION["other"])

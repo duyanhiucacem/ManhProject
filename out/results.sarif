@@ -147,6 +147,19 @@
               }
             },
             {
+              "id": "path-traversal/zap:6",
+              "name": "path-traversal",
+              "shortDescription": {
+                "text": "Path Traversal"
+              },
+              "properties": {
+                "tags": [
+                  "A01:2021 Broken Access Control",
+                  "CWE-22"
+                ]
+              }
+            },
+            {
               "id": "security-headers/zap:10038",
               "name": "security-headers",
               "shortDescription": {
@@ -339,7 +352,7 @@
           "ruleId": "path-traversal/semgrep:path-traversal-unchecked-join",
           "level": "error",
           "message": {
-            "text": "Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal) [semgrep, zap] - GET /files"
+            "text": "Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal) [semgrep]"
           },
           "locations": [
             {
@@ -354,13 +367,12 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "a2746aff7efc952f"
+            "primaryLocationLineHash": "978b7c4da3592882"
           },
           "properties": {
-            "security-severity": "9.38",
+            "security-severity": "7.5",
             "tools": [
-              "semgrep",
-              "zap"
+              "semgrep"
             ]
           }
         },
@@ -524,6 +536,34 @@
           ],
           "partialFingerprints": {
             "primaryLocationLineHash": "274bd971d4c6be05"
+          },
+          "properties": {
+            "security-severity": "7.5",
+            "tools": [
+              "zap"
+            ]
+          }
+        },
+        {
+          "ruleId": "path-traversal/zap:6",
+          "level": "error",
+          "message": {
+            "text": "Path Traversal [zap] - GET /files"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "vulnerable-app/app/main.py"
+                },
+                "region": {
+                  "startLine": 122
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "3a72eb365ab8aac7"
           },
           "properties": {
             "security-severity": "7.5",

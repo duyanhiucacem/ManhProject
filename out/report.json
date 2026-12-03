@@ -4,7 +4,7 @@
     "build": "local",
     "branch": "local",
     "commit": "local",
-    "time": "2026-12-03 03:43 UTC"
+    "time": "2026-12-03 04:24 UTC"
   },
   "tools": {
     "gitleaks": "ok",
@@ -16,7 +16,7 @@
   "gate": {
     "passed": false,
     "reasons": [
-      "10 lỗi mức high (ngưỡng cho phép: 0)",
+      "11 lỗi mức high (ngưỡng cho phép: 0)",
       "2 lỗi thuộc nhóm bị chặn tuyệt đối: secret"
     ]
   },
@@ -26,7 +26,7 @@
       "info": 0,
       "low": 1,
       "medium": 4,
-      "high": 10,
+      "high": 11,
       "critical": 0
     },
     "by_category": {
@@ -34,7 +34,7 @@
       "cors": 1,
       "sqli": 3,
       "cmdi": 1,
-      "path-traversal": 1,
+      "path-traversal": 2,
       "vulnerable-dependency": 3,
       "container-misconfig": 2,
       "security-headers": 2
@@ -45,12 +45,12 @@
       "zap": 6,
       "trivy": 5
     },
-    "risk": 105.8,
-    "total": 15,
+    "risk": 111.4,
+    "total": 16,
     "raw_total": 21,
-    "dedupe_rate": 0.2857,
+    "dedupe_rate": 0.2381,
     "suppressed": 0,
-    "confirmed_multi_tool": 5
+    "confirmed_multi_tool": 4
   },
   "run_url": "",
   "findings": [
@@ -67,6 +67,7 @@
       "description": "Phat hien secret (gia tri da duoc an).",
       "cwe": "CWE-798",
       "owasp": "A02:2021 Cryptographic Failures",
+      "remediation": "Thu hồi secret đã lộ, đưa ra khỏi mã nguồn và nạp qua biến môi trường hoặc Secret Manager.",
       "tools": [
         "gitleaks",
         "semgrep"
@@ -93,6 +94,7 @@
       "description": "Phat hien secret (gia tri da duoc an).",
       "cwe": "CWE-798",
       "owasp": "A02:2021 Cryptographic Failures",
+      "remediation": "Thu hồi secret đã lộ, đưa ra khỏi mã nguồn và nạp qua biến môi trường hoặc Secret Manager.",
       "tools": [
         "gitleaks",
         "semgrep"
@@ -119,6 +121,7 @@
       "description": "subprocess voi shell=True va chuoi dung tu input (OS Command Injection). Dung danh sach doi so va shell=False, validate input.",
       "cwe": "CWE-78",
       "owasp": "A03:2021 Injection",
+      "remediation": "Thay shell=True bằng danh sách đối số (shell=False) và kiểm tra chặt định dạng đầu vào theo whitelist.",
       "tools": [
         "semgrep",
         "zap"
@@ -128,32 +131,6 @@
         "zap:90020"
       ],
       "fingerprint": "15af03a58596e4a6",
-      "score": 9.38,
-      "suppressed": false,
-      "suppress_reason": ""
-    },
-    {
-      "tool": "semgrep",
-      "rule_id": "path-traversal-unchecked-join",
-      "title": "Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal)",
-      "severity": "high",
-      "category": "path-traversal",
-      "location": "app/main.py",
-      "line": 121,
-      "endpoint": "GET /files",
-      "key": "",
-      "description": "Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal). Dung os.path.realpath va kiem tra nam trong thu muc cho phep.",
-      "cwe": "CWE-22",
-      "owasp": "A01:2021 Broken Access Control",
-      "tools": [
-        "semgrep",
-        "zap"
-      ],
-      "rule_ids": [
-        "semgrep:path-traversal-unchecked-join",
-        "zap:6"
-      ],
-      "fingerprint": "a2746aff7efc952f",
       "score": 9.38,
       "suppressed": false,
       "suppress_reason": ""
@@ -171,6 +148,7 @@
       "description": "Cau SQL duoc dung bang f-string/format/noi chuoi tu du lieu nguoi dung (SQL Injection). Dung truy van tham so hoa: execute(\"... WHERE x = ?\", (value,)).",
       "cwe": "CWE-89",
       "owasp": "A03:2021 Injection",
+      "remediation": "Sử dụng truy vấn tham số hóa (parameterized query / prepared statement), không nối chuỗi trực tiếp vào SQL.",
       "tools": [
         "semgrep"
       ],
@@ -195,6 +173,7 @@
       "description": "Cau SQL duoc dung bang f-string/format/noi chuoi tu du lieu nguoi dung (SQL Injection). Dung truy van tham so hoa: execute(\"... WHERE x = ?\", (value,)).",
       "cwe": "CWE-89",
       "owasp": "A03:2021 Injection",
+      "remediation": "Sử dụng truy vấn tham số hóa (parameterized query / prepared statement), không nối chuỗi trực tiếp vào SQL.",
       "tools": [
         "semgrep"
       ],
@@ -202,6 +181,31 @@
         "semgrep:sqli-string-formatted-query"
       ],
       "fingerprint": "0ad5cf7478f2de42",
+      "score": 7.5,
+      "suppressed": false,
+      "suppress_reason": ""
+    },
+    {
+      "tool": "semgrep",
+      "rule_id": "path-traversal-unchecked-join",
+      "title": "Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal)",
+      "severity": "high",
+      "category": "path-traversal",
+      "location": "app/main.py",
+      "line": 121,
+      "endpoint": "",
+      "key": "",
+      "description": "Duong dan file ghep tu tham so nguoi dung ma khong chuan hoa/kiem tra (Path Traversal). Dung os.path.realpath va kiem tra nam trong thu muc cho phep.",
+      "cwe": "CWE-22",
+      "owasp": "A01:2021 Broken Access Control",
+      "remediation": "Chuẩn hóa đường dẫn bằng os.path.realpath() và xác minh đường dẫn nằm trong thư mục gốc cho phép.",
+      "tools": [
+        "semgrep"
+      ],
+      "rule_ids": [
+        "semgrep:path-traversal-unchecked-join"
+      ],
+      "fingerprint": "978b7c4da3592882",
       "score": 7.5,
       "suppressed": false,
       "suppress_reason": ""
@@ -219,6 +223,7 @@
       "description": "The Requests package before 2.20.0 for Python sends an HTTP Authorization header to an http URI upon receiving a same-hostname https-to-http redirect. Ban va: 2.20.0.",
       "cwe": "",
       "owasp": "A06:2021 Vulnerable and Outdated Components",
+      "remediation": "Nâng cấp thư viện phụ thuộc lên phiên bản đã vá CVE (FixedVersion) và kiểm tra lại với Trivy/SBOM.",
       "tools": [
         "trivy"
       ],
@@ -243,6 +248,7 @@
       "description": "urllib3 before 1.23.x does not remove the Authorization HTTP header when following a cross-origin redirect. Ban va: 1.24.1.",
       "cwe": "",
       "owasp": "A06:2021 Vulnerable and Outdated Components",
+      "remediation": "Nâng cấp thư viện phụ thuộc lên phiên bản đã vá CVE (FixedVersion) và kiểm tra lại với Trivy/SBOM.",
       "tools": [
         "trivy"
       ],
@@ -267,6 +273,7 @@
       "description": "Specify at least 1 USER command in Dockerfile with non-root user as argument",
       "cwe": "",
       "owasp": "A05:2021 Security Misconfiguration",
+      "remediation": "Chạy container bằng user không có quyền root (USER appuser), dùng base image tối giản và thêm HEALTHCHECK.",
       "tools": [
         "trivy"
       ],
@@ -291,6 +298,7 @@
       "description": "SQL injection may be possible.",
       "cwe": "CWE-89",
       "owasp": "A03:2021 Injection",
+      "remediation": "Sử dụng truy vấn tham số hóa (parameterized query / prepared statement), không nối chuỗi trực tiếp vào SQL.",
       "tools": [
         "zap"
       ],
@@ -298,6 +306,31 @@
         "zap:40018"
       ],
       "fingerprint": "274bd971d4c6be05",
+      "score": 7.5,
+      "suppressed": false,
+      "suppress_reason": ""
+    },
+    {
+      "tool": "zap",
+      "rule_id": "6",
+      "title": "Path Traversal",
+      "severity": "high",
+      "category": "path-traversal",
+      "location": "GET /files",
+      "line": 0,
+      "endpoint": "GET /files",
+      "key": "",
+      "description": "Path traversal.",
+      "cwe": "CWE-22",
+      "owasp": "A01:2021 Broken Access Control",
+      "remediation": "Chuẩn hóa đường dẫn bằng os.path.realpath() và xác minh đường dẫn nằm trong thư mục gốc cho phép.",
+      "tools": [
+        "zap"
+      ],
+      "rule_ids": [
+        "zap:6"
+      ],
+      "fingerprint": "3a72eb365ab8aac7",
       "score": 7.5,
       "suppressed": false,
       "suppress_reason": ""
@@ -315,6 +348,7 @@
       "description": "CORS cho phep moi origin (\"*\"). Gioi han danh sach origin tin cay.",
       "cwe": "CWE-942",
       "owasp": "A05:2021 Security Misconfiguration",
+      "remediation": "Giới hạn allow_origins theo danh sách tên miền tin cậy cụ thể, không dùng ký tự đại diện '*'.",
       "tools": [
         "semgrep",
         "zap"
@@ -341,6 +375,7 @@
       "description": "Regular expression denial of service in the urlize filter. Ban va: 2.11.3.",
       "cwe": "",
       "owasp": "A06:2021 Vulnerable and Outdated Components",
+      "remediation": "Nâng cấp thư viện phụ thuộc lên phiên bản đã vá CVE (FixedVersion) và kiểm tra lại với Trivy/SBOM.",
       "tools": [
         "trivy"
       ],
@@ -365,6 +400,7 @@
       "description": "CSP missing.",
       "cwe": "CWE-693",
       "owasp": "A05:2021 Security Misconfiguration",
+      "remediation": "Bổ sung các HTTP security header (Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy).",
       "tools": [
         "zap"
       ],
@@ -390,6 +426,7 @@
       "description": "CSP missing.",
       "cwe": "CWE-693",
       "owasp": "A05:2021 Security Misconfiguration",
+      "remediation": "Bổ sung các HTTP security header (Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy).",
       "tools": [
         "zap"
       ],
@@ -414,6 +451,7 @@
       "description": "Add HEALTHCHECK instruction in your Dockerfile",
       "cwe": "",
       "owasp": "A05:2021 Security Misconfiguration",
+      "remediation": "Chạy container bằng user không có quyền root (USER appuser), dùng base image tối giản và thêm HEALTHCHECK.",
       "tools": [
         "trivy"
       ],

@@ -5,7 +5,7 @@ import os
 import pytest
 
 from aggregator import engine
-from aggregator.classify import classify, owasp_for
+from aggregator.classify import classify, owasp_for, remediation_for
 from aggregator.dashboard import render_dashboard, render_index, render_summary
 from aggregator.evaluate import evaluate
 from aggregator.models import Finding
@@ -204,3 +204,23 @@ def test_classify_plaintext_password():
     cat = classify("custom.plaintext-password-storage", "Plaintext password in SQL")
     assert cat == "plaintext-password"
     assert owasp_for(cat).startswith("A02:2021")
+
+
+def test_remediation_populated_in_findings_and_dashboard():
+    findings, status, _ = pipeline()
+    sqli = next(f for f in findings if f.category == "sqli")
+    assert "tham số hóa" in sqli.remediation
+    assert "parameterized" in remediation_for("sqli")
+    summary = engine.summarize(findings)
+    gate = engine.evaluate_gate(findings, status, engine.load_policy("policy.yml"))
+    report = {
+        "target": "vulnerable-app",
+        "build": {"build": 1, "branch": "main", "commit": "abc", "time": "2026-12-03"},
+        "tools": status,
+        "timings": {},
+        "gate": gate,
+        "summary": summary,
+        "findings": [f.to_dict() for f in findings],
+    }
+    assert "💡 <b>Khắc phục:</b>" in render_dashboard(report, [])
+    assert "Gợi ý khắc phục" in render_summary(report)

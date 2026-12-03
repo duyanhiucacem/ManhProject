@@ -1,6 +1,8 @@
 """Sinh dashboard HTML tĩnh (không cần server) + tóm tắt Markdown cho GitHub Step Summary."""
 import html
 
+from .classify import remediation_for
+
 SEV_COLOR = {
     "critical": "#dc2626",
     "high": "#ea580c",
@@ -65,11 +67,12 @@ def render_summary(report, evaluation_md=""):
         ] + [""]
     top = sorted([f for f in report["findings"] if not f["suppressed"]], key=lambda f: -f["score"])[:10]
     if top:
-        lines += ["| Điểm | Mức độ | Loại | Vị trí | Công cụ |", "|---|---|---|---|---|"]
+        lines += ["| Điểm | Mức độ | Loại | Vị trí | Công cụ | Gợi ý khắc phục |", "|---|---|---|---|---|---|"]
         for f in top:
             loc = _loc(f)
+            rem = f.get("remediation") or remediation_for(f["category"])
             lines.append(
-                f"| {f['score']} | {f['severity']} | {f['category']} | `{loc}` | {', '.join(f['tools'])} |"
+                f"| {f['score']} | {f['severity']} | {f['category']} | `{loc}` | {', '.join(f['tools'])} | {rem} |"
             )
     if evaluation_md:
         lines += ["", evaluation_md]
@@ -445,6 +448,7 @@ tbody tr.suppressed-row { opacity: 0.65; }
 }
 .fp-btn:hover { border-color: var(--accent); color: var(--accent); }
 .desc-sub { color: var(--mut); font-size: 12px; margin-top: 3px; }
+.rem-note { color: var(--pass); font-size: 12px; margin-top: 4px; }
 .sup-note { color: var(--warn); font-size: 12px; margin-top: 3px; font-style: italic; }
 
 .toolbar {
@@ -666,6 +670,8 @@ def render_dashboard(report, history, evaluation=None):
         cwe_html = f'<span class="badge">{_e(f["cwe"])}</span> ' if f.get("cwe") else ""
         desc_text = (f.get("description") or "").strip()
         desc_html = f'<div class="desc-sub">{_e(desc_text[:180])}</div>' if desc_text else ""
+        rem_text = (f.get("remediation") or remediation_for(f["category"])).strip()
+        rem_html = f'<div class="rem-note">💡 <b>Khắc phục:</b> {_e(rem_text)}</div>' if rem_text else ""
         sup_html = (
             f'<div class="sup-note">Đã chấp nhận rủi ro (baseline): {_e(f["suppress_reason"])}</div>'
             if f["suppressed"]
@@ -681,7 +687,7 @@ def render_dashboard(report, history, evaluation=None):
             f'{_e(SEV_LABEL.get(sev, sev))}</span></td>'
             f'<td><span class="badge">{_e(f["category"])}</span></td>'
             f'<td><code class="loc-code">{_e(loc)}</code></td>'
-            f'<td><div><b>{_e(f["title"][:130])}</b></div>{desc_html}{sup_html}</td>'
+            f'<td><div><b>{_e(f["title"][:130])}</b></div>{desc_html}{rem_html}{sup_html}</td>'
             f'<td>{multi_badge}{_e(", ".join(tools_list))}</td>'
             f'<td>{cwe_html}<span class="panel-sub">{_e(f["owasp"])}</span></td>'
             f'<td><button type="button" class="fp-btn" data-fp="{_e(fp)}" title="Bấm để sao chép fingerprint">'

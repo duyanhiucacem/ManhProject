@@ -4,7 +4,7 @@ import hashlib
 
 import yaml
 
-from .classify import owasp_for
+from .classify import owasp_for, remediation_for
 from .models import SEV_BASE_SCORE, SEV_RANK, SEVERITIES, Finding
 
 NON_ENDPOINT_CATEGORIES = {"secret", "vulnerable-dependency", "container-misconfig", "cors"}
@@ -12,9 +12,10 @@ APP_LEVEL_CATEGORIES = {"cors"}
 
 
 def enrich(findings, route_index=None):
-    """Gán OWASP và (với SAST) ánh xạ dòng mã -> endpoint API."""
+    """Gán OWASP, gợi ý khắc phục và (với SAST) ánh xạ dòng mã -> endpoint API."""
     for f in findings:
         f.owasp = owasp_for(f.category)
+        f.remediation = f.remediation or remediation_for(f.category)
         if (
             not f.endpoint
             and route_index
