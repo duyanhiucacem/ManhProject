@@ -37,7 +37,7 @@ PYTHONPATH=security-aggregator python -m aggregator run \
 ## Quét mã nguồn dự án Web/API khác
 1. Trên GitHub vào tab **Actions** → chọn workflow **Scan External Web/API Repo** → bấm **Run workflow**.
 2. Nhập `repo_url` (ví dụ `https://github.com/erev0s/VAmPI`), chọn bộ rule Semgrep theo ngôn ngữ (`p/default`, `p/python`, `p/javascript`, `p/java`...), tùy chọn bật `run_dast` nếu repo có `Dockerfile`.
-3. Xem kết quả trực tiếp tại **Step Summary** hoặc tải artifact `external-scan-...` để mở `dashboard.html` và SBOM.
+3. Mặc định `publish_to_pages: true` sẽ tự động gộp kết quả vào trang **Dashboard GitHub Pages** chính (cùng bảng với `vulnerable-app` và `secure-app`), đồng thời lưu `dashboard.html` và SBOM trong Artifacts.
 
 ## Trạng thái kiểm chứng (nói rõ để bạn biết cần tự chạy gì)
 - **Đã chạy thật trong môi trường phát triển:** Semgrep (rule tự viết), Gitleaks, `secure-app` (test endpoint), aggregator + 11 unit test, dashboard/SARIF/lịch sử.

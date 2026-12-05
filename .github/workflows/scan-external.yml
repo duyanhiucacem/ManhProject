@@ -45,6 +45,11 @@ on:
         required: false
         default: ""
         type: string
+      publish_to_pages:
+        description: "Gộp kết quả vào Dashboard GitHub Pages (nhánh security-history)"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -59,6 +64,8 @@ jobs:
     name: Quét bảo mật dự án ngoài
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      target_name: ${{ steps.clone.outputs.target_name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -82,7 +89,10 @@ jobs:
           esac
           SAFE_NAME=$(basename "${REPO_URL%.git}" | tr -cd 'A-Za-z0-9._-')
           SAFE_NAME="${SAFE_NAME:-external-app}"
-          mkdir -p scans raw sbom image-scan out
+          case "$SAFE_NAME" in
+            history|vulnerable-app|secure-app|.|..) SAFE_NAME="ext-$SAFE_NAME" ;;
+          esac
+          mkdir -p scans raw sbom image-scan out history
           if [ -n "$REPO_BRANCH" ]; then
             git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "scans/$SAFE_NAME"
           else
@@ -161,7 +171,7 @@ jobs:
           fi
           echo "zap=$(( $(date +%s) - start ))" >> raw/timings.env
 
-      - name: Tổng hợp kết quả bằng security-aggregator
+      - name: Khôi phục lịch sử build & Tổng hợp bằng security-aggregator
         env:
           PYTHONPATH: security-aggregator
           TARGET_DIR: ${{ steps.clone.outputs.target_dir }}
@@ -169,12 +179,16 @@ jobs:
           RUN_DAST: ${{ inputs.run_dast }}
         run: |
           pip install -r security-aggregator/requirements.txt
+          git fetch origin security-history || true
+          git show "origin/security-history:history/${TARGET_NAME}.json" \
+            > "history/${TARGET_NAME}.json" 2>/dev/null || echo '[]' > "history/${TARGET_NAME}.json"
           POLICY="security-aggregator/policy-static.yml"
           if [ "$RUN_DAST" = "true" ] && [ -f raw/zap.json ]; then
             POLICY="security-aggregator/policy.yml"
           fi
           python -m aggregator run --raw raw --target "$TARGET_NAME" \
             --source "$TARGET_DIR" --policy "$POLICY" \
+            --history "history/${TARGET_NAME}.json" \
             --timings raw/timings.env --out out
           cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -182,8 +196,57 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-scan-${{ steps.clone.outputs.target_name }}-${{ github.run_number }}
+          name: out-${{ steps.clone.outputs.target_name }}
+          path: out/
+
+      - name: Lưu SBOM & Image scan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-${{ steps.clone.outputs.target_name }}-${{ github.run_number }}
           path: |
-            out/
             sbom/
             image-scan/
+
+  publish_external:
+    name: Gộp vào Dashboard GitHub Pages
+    needs: scan_external
+    if: ${{ always() && needs.scan_external.result == 'success' && inputs.publish_to_pages }}
+    runs-on: ubuntu-latest
+    concurrency: security-publish
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r security-aggregator/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: out-${{ needs.scan_external.outputs.target_name }}
+          path: ${{ runner.temp }}/ext-out
+      - name: Sao chép aggregator trước khi chuyển nhánh
+        run: cp -r security-aggregator "${{ runner.temp }}/security-aggregator"
+      - name: Cập nhật nhánh security-history
+        env:
+          PYTHONPATH: ${{ runner.temp }}/security-aggregator
+          TARGET_NAME: ${{ needs.scan_external.outputs.target_name }}
+        run: |
+          git config user.name "security-bot"
+          git config user.email "security-bot@users.noreply.github.com"
+          if git ls-remote --exit-code origin security-history >/dev/null 2>&1; then
+            git fetch origin security-history && git checkout -B security-history origin/security-history
+            git rm -rf results >/dev/null 2>&1 || true
+          else
+            git checkout --orphan security-history && git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p history "$TARGET_NAME"
+          cp "${{ runner.temp }}/ext-out/dashboard.html" "$TARGET_NAME/index.html"
+          cp "${{ runner.temp }}/ext-out/history.json" "history/${TARGET_NAME}.json"
+          python -m aggregator index --history-dir history --output index.html
+          touch .nojekyll
+          git add -A && git commit -m "dashboard: external ${TARGET_NAME} build ${{ github.run_number }}" || echo "khong co thay doi"
+          git push origin security-history
