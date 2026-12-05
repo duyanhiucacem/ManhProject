@@ -1,0 +1,12 @@
+# Chính sách quality gate cho quét mã nguồn dự án ngoài (không chạy DAST).
+max_findings:
+  critical: 0
+  high: 0
+  medium: null
+block_categories:
+  - secret
+max_risk_score: null
+require_tools:
+  - gitleaks
+  - semgrep
+  - trivy

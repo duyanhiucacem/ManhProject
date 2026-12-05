@@ -1,0 +1,189 @@
+name: Scan External Web/API Repo
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_url:
+        description: "URL repo Git mã nguồn Web/API (vd: https://github.com/erev0s/VAmPI)"
+        required: true
+        type: string
+      branch:
+        description: "Nhánh cần quét (để trống = nhánh mặc định)"
+        required: false
+        default: ""
+        type: string
+      subpath:
+        description: "Thư mục con cần quét trong repo (mặc định '.' quét toàn bộ)"
+        required: false
+        default: "."
+        type: string
+      semgrep_config:
+        description: "Bộ rule Semgrep theo ngôn ngữ dự án"
+        required: true
+        default: "p/default"
+        type: choice
+        options:
+          - p/default
+          - p/owasp-top-ten
+          - p/python
+          - p/javascript
+          - p/java
+          - p/php
+          - p/golang
+      run_dast:
+        description: "Chạy thêm Docker build + Trivy Image + OWASP ZAP (khi repo có Dockerfile)"
+        required: false
+        default: false
+        type: boolean
+      app_port:
+        description: "Cổng HTTP của ứng dụng trong Dockerfile (khi bật run_dast)"
+        required: false
+        default: "8000"
+        type: string
+      openapi_path:
+        description: "Đường dẫn OpenAPI JSON (vd: /openapi.json; để trống sẽ chạy zap-baseline)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.21.2
+  TRIVY_IMAGE: aquasec/trivy:0.57.1
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:stable
+
+jobs:
+  scan_external:
+    name: Quét bảo mật dự án ngoài
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Clone mã nguồn dự án mục tiêu
+        id: clone
+        env:
+          REPO_URL: ${{ inputs.repo_url }}
+          REPO_BRANCH: ${{ inputs.branch }}
+          SUBPATH: ${{ inputs.subpath }}
+        run: |
+          case "$REPO_URL" in
+            https://*) ;;
+            *) echo "Lỗi: Chỉ hỗ trợ URL HTTPS công khai (https://...)" >&2; exit 1 ;;
+          esac
+          case "$SUBPATH" in
+            *..*) echo "Lỗi: subpath không hợp lệ" >&2; exit 1 ;;
+          esac
+          SAFE_NAME=$(basename "${REPO_URL%.git}" | tr -cd 'A-Za-z0-9._-')
+          SAFE_NAME="${SAFE_NAME:-external-app}"
+          mkdir -p scans raw sbom image-scan out
+          if [ -n "$REPO_BRANCH" ]; then
+            git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "scans/$SAFE_NAME"
+          else
+            git clone --depth 1 "$REPO_URL" "scans/$SAFE_NAME"
+          fi
+          TARGET_DIR="scans/$SAFE_NAME"
+          if [ -n "$SUBPATH" ] && [ "$SUBPATH" != "." ]; then
+            TARGET_DIR="scans/$SAFE_NAME/${SUBPATH#./}"
+          fi
+          if [ ! -d "$TARGET_DIR" ]; then
+            echo "Lỗi: Không tìm thấy thư mục $TARGET_DIR trong repo" >&2
+            exit 1
+          fi
+          echo "target_name=$SAFE_NAME" >> "$GITHUB_OUTPUT"
+          echo "target_dir=$TARGET_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Secret scan (Gitleaks)
+        env:
+          TARGET_DIR: ${{ steps.clone.outputs.target_dir }}
+        run: |
+          start=$(date +%s)
+          docker run --rm -v "$PWD:/path" $GITLEAKS_IMAGE detect --no-git \
+            --source "/path/$TARGET_DIR" -f json -r /path/raw/gitleaks.json --exit-code 0
+          echo "gitleaks=$(( $(date +%s) - start ))" >> raw/timings.env
+
+      - name: SAST (Semgrep đa ngôn ngữ + rule tự viết)
+        env:
+          TARGET_DIR: ${{ steps.clone.outputs.target_dir }}
+          SEMGREP_CFG: ${{ inputs.semgrep_config }}
+        run: |
+          pip install "setuptools<81" "opentelemetry-instrumentation-requests==0.46b0" semgrep==1.97.0
+          start=$(date +%s)
+          semgrep --metrics=off --config rules/semgrep/ --config "$SEMGREP_CFG" \
+            --json -o raw/semgrep.json "$TARGET_DIR" || true
+          echo "semgrep=$(( $(date +%s) - start ))" >> raw/timings.env
+
+      - name: SCA + Dockerfile/IaC + SBOM (Trivy)
+        env:
+          TARGET_DIR: ${{ steps.clone.outputs.target_dir }}
+          TARGET_NAME: ${{ steps.clone.outputs.target_name }}
+        run: |
+          start=$(date +%s)
+          docker run --rm -v "$PWD:/work" $TRIVY_IMAGE fs --scanners vuln,misconfig \
+            --format json --output /work/raw/trivy.json "/work/$TARGET_DIR" || true
+          echo "trivy=$(( $(date +%s) - start ))" >> raw/timings.env
+          docker run --rm -v "$PWD:/work" $TRIVY_IMAGE fs --format cyclonedx \
+            --output "/work/sbom/sbom-${TARGET_NAME}.cdx.json" "/work/$TARGET_DIR" || true
+
+      - name: Image scan + DAST (OWASP ZAP - tùy chọn)
+        if: ${{ inputs.run_dast }}
+        env:
+          TARGET_DIR: ${{ steps.clone.outputs.target_dir }}
+          TARGET_NAME: ${{ steps.clone.outputs.target_name }}
+          APP_PORT: ${{ inputs.app_port }}
+          OPENAPI_PATH: ${{ inputs.openapi_path }}
+        run: |
+          if [ ! -f "$TARGET_DIR/Dockerfile" ]; then
+            echo "Không thấy Dockerfile tại $TARGET_DIR, bỏ qua bước DAST."
+            exit 0
+          fi
+          docker build -t external-target "./$TARGET_DIR"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/image-scan:/out" \
+            $TRIVY_IMAGE image --format json --output "/out/trivy-image-${TARGET_NAME}.json" external-target || true
+          docker network create zapnet
+          docker run -d --name extapp --network zapnet external-target
+          for i in $(seq 1 30); do
+            docker run --rm --network zapnet curlimages/curl -s -o /dev/null "http://extapp:${APP_PORT}/" && break || sleep 2
+          done
+          chmod 777 raw && start=$(date +%s)
+          if [ -n "$OPENAPI_PATH" ]; then
+            docker run --rm --network zapnet -v "$PWD/raw:/zap/wrk:rw" $ZAP_IMAGE \
+              zap-api-scan.py -t "http://extapp:${APP_PORT}${OPENAPI_PATH}" -f openapi -J zap.json -I || true
+          else
+            docker run --rm --network zapnet -v "$PWD/raw:/zap/wrk:rw" $ZAP_IMAGE \
+              zap-baseline.py -t "http://extapp:${APP_PORT}/" -J zap.json -I || true
+          fi
+          echo "zap=$(( $(date +%s) - start ))" >> raw/timings.env
+
+      - name: Tổng hợp kết quả bằng security-aggregator
+        env:
+          PYTHONPATH: security-aggregator
+          TARGET_DIR: ${{ steps.clone.outputs.target_dir }}
+          TARGET_NAME: ${{ steps.clone.outputs.target_name }}
+          RUN_DAST: ${{ inputs.run_dast }}
+        run: |
+          pip install -r security-aggregator/requirements.txt
+          POLICY="security-aggregator/policy-static.yml"
+          if [ "$RUN_DAST" = "true" ] && [ -f raw/zap.json ]; then
+            POLICY="security-aggregator/policy.yml"
+          fi
+          python -m aggregator run --raw raw --target "$TARGET_NAME" \
+            --source "$TARGET_DIR" --policy "$POLICY" \
+            --timings raw/timings.env --out out
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lưu kết quả báo cáo & SBOM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-scan-${{ steps.clone.outputs.target_name }}-${{ github.run_number }}
+          path: |
+            out/
+            sbom/
+            image-scan/

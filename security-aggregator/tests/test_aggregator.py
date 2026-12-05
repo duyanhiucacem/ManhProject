@@ -224,3 +224,20 @@ def test_remediation_populated_in_findings_and_dashboard():
     }
     assert "💡 <b>Khắc phục:</b>" in render_dashboard(report, [])
     assert "Gợi ý khắc phục" in render_summary(report)
+
+
+def test_external_repo_path_policy_and_multilang_categories():
+    assert normalize_path("scans/VAmPI/api/users.py", "VAmPI") == "api/users.py"
+    policy_static = engine.load_policy("policy-static.yml")
+    gate = engine.evaluate_gate([], {"gitleaks": "ok", "semgrep": "ok", "trivy": "ok", "zap": "missing"}, policy_static)
+    assert gate["passed"]
+    for rule, expected in [
+        ("js.ssrf-fetch", "ssrf"),
+        ("java.xxe-parser", "xxe"),
+        ("python.pickle-deserialization", "deserialization"),
+        ("go.weak-hash-md5", "weak-crypto"),
+    ]:
+        cat = classify(rule, rule)
+        assert cat == expected
+        assert owasp_for(cat) != "Chưa phân loại"
+        assert remediation_for(cat)

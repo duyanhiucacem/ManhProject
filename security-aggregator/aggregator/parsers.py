@@ -51,7 +51,15 @@ def parse_gitleaks(path, target="", **_):
 
 
 # ----------------------------------------------------------------- Semgrep
-SEMGREP_SEV = {"ERROR": "high", "WARNING": "medium", "INFO": "low"}
+SEMGREP_SEV = {
+    "CRITICAL": "critical",
+    "ERROR": "high",
+    "HIGH": "high",
+    "WARNING": "medium",
+    "MEDIUM": "medium",
+    "INFO": "low",
+    "LOW": "low",
+}
 
 
 def parse_semgrep(path, target="", **_):

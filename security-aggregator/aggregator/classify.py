@@ -16,12 +16,24 @@ CATEGORY_RULES = [
     ),
     (r"idor|bola|broken object", "bola"),
     (r"xss|cross[\s-]site scripting", "xss"),
+    (r"ssrf|server[\s-]side request forgery", "ssrf"),
+    (r"xxe|xml external entity", "xxe"),
+    (r"deserializ|pickle|yaml\.load|untrusted data", "deserialization"),
+    (r"weak[\s_-]?hash|md5|sha-?1|insecure[\s_-]?random|weak[\s_-]?crypto", "weak-crypto"),
+    (r"csrf|cross[\s-]site request forgery", "csrf"),
+    (r"open[\s_-]?redirect|unvalidated redirect", "open-redirect"),
 ]
 
 OWASP = {
     "sqli": "A03:2021 Injection",
     "cmdi": "A03:2021 Injection",
     "xss": "A03:2021 Injection",
+    "xxe": "A05:2021 Security Misconfiguration",
+    "ssrf": "A10:2021 Server-Side Request Forgery",
+    "deserialization": "A08:2021 Software and Data Integrity Failures",
+    "weak-crypto": "A02:2021 Cryptographic Failures",
+    "csrf": "A01:2021 Broken Access Control",
+    "open-redirect": "A01:2021 Broken Access Control",
     "path-traversal": "A01:2021 Broken Access Control",
     "bola": "API1:2023 Broken Object Level Authorization",
     "secret": "A02:2021 Cryptographic Failures",
@@ -58,6 +70,12 @@ REMEDIATION = {
     "container-misconfig": "Chạy container bằng user không có quyền root (USER appuser), dùng base image tối giản và thêm HEALTHCHECK.",
     "bola": "Kiểm tra xác thực JWT và đối chiếu quyền sở hữu tài nguyên (owner/role) trước khi trả dữ liệu.",
     "xss": "Encode/escape dữ liệu đầu ra theo ngữ cảnh HTML và áp dụng chính sách Content-Security-Policy chặt chẽ.",
+    "ssrf": "Kiểm tra danh sách tên miền/IP cho phép (allowlist), chặn truy cập dải IP nội bộ (127.0.0.1, 169.254.169.254).",
+    "xxe": "Tắt xử lý DTD và thực thể ngoài (external entities) trong trình phân tích XML (vd dùng defusedxml).",
+    "deserialization": "Không giải tuần tự (pickle/yaml.load) dữ liệu từ nguồn không tin cậy; dùng JSON hoặc yaml.safe_load().",
+    "weak-crypto": "Thay MD5/SHA-1/random yếu bằng SHA-256+, AES-GCM và bộ sinh ngẫu nhiên mật mã (secrets).",
+    "csrf": "Bổ sung CSRF token (Anti-CSRF) và thiết lập cookie SameSite=Strict/Lax cho các thao tác thay đổi trạng thái.",
+    "open-redirect": "Chỉ cho phép chuyển hướng tới đường dẫn nội bộ hoặc tên miền nằm trong danh sách tin cậy.",
     "other": "Xem chi tiết mô tả kỹ thuật của công cụ quét để đánh giá rủi ro và áp dụng bản vá phù hợp.",
 }
 

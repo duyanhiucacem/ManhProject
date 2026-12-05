@@ -7,6 +7,7 @@ chuẩn hóa, tương quan, chấm điểm, áp quality gate → dashboard, SARI
 | Thư mục | Nội dung |
 |---|---|
 | `.github/workflows/security.yml` | Pipeline CI/CD (SAST, Secret, SCA+SBOM, Image scan, Authenticated DAST, PoC tests) |
+| `.github/workflows/scan-external.yml` | Workflow quét theo yêu cầu bất kỳ repo Web/API công khai nào qua URL |
 | `vulnerable-app/` | API FastAPI có lỗ hổng cố ý (gate phải FAIL) |
 | `secure-app/` | Bản đã sửa (gate phải PASS) |
 | `security-aggregator/` | Chương trình tự viết (Python) + test + `policy.yml`, `baseline.yml`, `ground_truth.json` |
@@ -32,6 +33,11 @@ PYTHONPATH=security-aggregator python -m aggregator run \
 3. Settings → Code security → bật Code scanning (để nhận SARIF).
 4. Settings → Secrets → thêm `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (tùy chọn).
 5. (Khuyến nghị) Branch protection: bắt buộc job `Aggregate + Quality gate - secure-app` phải pass.
+
+## Quét mã nguồn dự án Web/API khác
+1. Trên GitHub vào tab **Actions** → chọn workflow **Scan External Web/API Repo** → bấm **Run workflow**.
+2. Nhập `repo_url` (ví dụ `https://github.com/erev0s/VAmPI`), chọn bộ rule Semgrep theo ngôn ngữ (`p/default`, `p/python`, `p/javascript`, `p/java`...), tùy chọn bật `run_dast` nếu repo có `Dockerfile`.
+3. Xem kết quả trực tiếp tại **Step Summary** hoặc tải artifact `external-scan-...` để mở `dashboard.html` và SBOM.
 
 ## Trạng thái kiểm chứng (nói rõ để bạn biết cần tự chạy gì)
 - **Đã chạy thật trong môi trường phát triển:** Semgrep (rule tự viết), Gitleaks, `secure-app` (test endpoint), aggregator + 11 unit test, dashboard/SARIF/lịch sử.
